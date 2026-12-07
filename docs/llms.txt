@@ -1,0 +1,90 @@
+# @dortort/ai-tool-guard
+
+> Policy enforcement middleware for Vercel AI SDK tool calls — guards, human-in-the-loop approvals, argument validation, prompt-injection detection, output filtering, rate limiting, MCP schema drift detection, and OpenTelemetry tracing.
+
+Install:
+
+```sh
+npm install @dortort/ai-tool-guard
+```
+
+Core entry points:
+
+- `@dortort/ai-tool-guard` — `createToolGuard`, `ToolGuard`, `ToolGuardError`, plus re-exports of all modules and TypeScript types
+- `@dortort/ai-tool-guard/policy` — `evaluatePolicy`, `allow`, `deny`, `requireApproval`, `defaultPolicy`, `readOnlyPolicy`, `simulate`
+- `@dortort/ai-tool-guard/approval` — `ApprovalManager`
+- `@dortort/ai-tool-guard/guards` — `zodGuard`, `allowlist`, `denylist`, `regexGuard`, `piiGuard`, `evaluateArgGuards`, `checkInjection`, `secretsFilter`, `piiOutputFilter`, `customFilter`, `runOutputFilters`, `RateLimiter`
+- `@dortort/ai-tool-guard/otel` — `createTracer`, `spanFromDecision`, `startToolExecutionSpan`, `startApprovalSpan`, `ATTR`
+- `@dortort/ai-tool-guard/mcp` — `computeFingerprint`, `pinFingerprint`, `detectDrift`, `FingerprintStore`
+
+Quick usage:
+
+```ts
+import { createToolGuard, defaultPolicy } from "@dortort/ai-tool-guard";
+
+const guard = createToolGuard({
+  rules: defaultPolicy(),
+  onApprovalRequired: async (token) => ({ approved: true, approvedBy: "admin" }),
+  onDecision: (record) => console.log(record.verdict, record.toolName),
+});
+
+const tools = guard.guardTools({
+  getWeather: { tool: getWeatherTool, riskLevel: "low" },
+  deleteUser: { tool: deleteUserTool, riskLevel: "high" },
+});
+```
+
+## Getting Started
+
+- [Home](https://ai-tool-guard.readthedocs.io/en/latest/): Project overview, feature summary, and 7-stage execution pipeline.
+- [Installation](https://ai-tool-guard.readthedocs.io/en/latest/getting-started/installation/): Prerequisites, peer dependencies (`ai`, `zod`, optional `@opentelemetry/api`), ESM TypeScript config, and subpath exports.
+- [Quick Start](https://ai-tool-guard.readthedocs.io/en/latest/getting-started/quick-start/): End-to-end 5-minute walkthrough wrapping Vercel AI SDK tools with `createToolGuard` and `defaultPolicy`.
+- [Core Concepts](https://ai-tool-guard.readthedocs.io/en/latest/getting-started/concepts/): Mental model for risk levels, risk categories, verdicts, policy escalation, and approval tokens.
+
+## Guides
+
+- [Policy Engine](https://ai-tool-guard.readthedocs.io/en/latest/guides/policy-engine/): Declarative `PolicyRule` authoring, glob matching, priorities, async conditions, and escalation (`deny > require-approval > allow`).
+- [Preset Policies](https://ai-tool-guard.readthedocs.io/en/latest/guides/preset-policies/): Using `defaultPolicy()`, `readOnlyPolicy()`, and composing rules with `allow`, `deny`, and `requireApproval`.
+- [External Backends](https://ai-tool-guard.readthedocs.io/en/latest/guides/external-backends/): Delegating authorization to OPA/Rego, Cedar, or custom ABAC engines via `PolicyBackend`.
+- [Approval Workflows](https://ai-tool-guard.readthedocs.io/en/latest/guides/approval-workflows/): Human-in-the-loop approvals with SHA-256 `payloadHash` correlation tokens, TTL expiry, and `patchedArgs` ("approve with edits").
+- [Argument Validation](https://ai-tool-guard.readthedocs.io/en/latest/guides/argument-validation/): Input guards including `zodGuard`, `allowlist`, `denylist`, `regexGuard`, `piiGuard`, dot-path targeting, and custom `ArgGuard` validators.
+- [Injection Detection](https://ai-tool-guard.readthedocs.io/en/latest/guides/injection-detection/): Heuristic and custom LLM-as-judge prompt-injection detection with `deny`, `downgrade`, or `log` actions.
+- [Output Filtering](https://ai-tool-guard.readthedocs.io/en/latest/guides/output-filtering/): Egress controls using `secretsFilter`, `piiOutputFilter`, and `customFilter` (`pass`, `redact`, `block`).
+- [Rate Limiting](https://ai-tool-guard.readthedocs.io/en/latest/guides/rate-limiting/): Sliding-window call limits, concurrency caps, and `reject` or `queue` backpressure.
+- [OpenTelemetry](https://ai-tool-guard.readthedocs.io/en/latest/guides/opentelemetry/): Automatic spans (`policy_eval`, `tool_execute`, `approval_wait`, `injection_check`, `rate_limit`, `output_filter`) and `ATTR` semantic attributes.
+- [MCP Drift Detection](https://ai-tool-guard.readthedocs.io/en/latest/guides/mcp-drift-detection/): SHA-256 schema fingerprinting, environment-scoped pinning, and runtime drift remediation.
+- [Simulation & Dry-Run](https://ai-tool-guard.readthedocs.io/en/latest/guides/simulation/): Global `dryRun` shadow mode and offline `simulate()` evaluation over recorded tool-call traces.
+- [Conversation-Aware Policies](https://ai-tool-guard.readthedocs.io/en/latest/guides/conversation-aware-policies/): Dynamic session policies driven by `riskScore`, `priorFailures`, `recentApprovals`, and custom `metadata`.
+- [Error Handling](https://ai-tool-guard.readthedocs.io/en/latest/guides/error-handling/): Catching `ToolGuardError` (and unwrapping AI SDK `.cause`) across all 8 machine-readable error codes.
+- [Decision Records](https://ai-tool-guard.readthedocs.io/en/latest/guides/decision-records/): Structured `DecisionRecord` audit events and `onDecision` subscription patterns.
+
+## API Reference
+
+- [API Overview](https://ai-tool-guard.readthedocs.io/en/latest/api/): Package entry points and import paths.
+- [Core API](https://ai-tool-guard.readthedocs.io/en/latest/api/core/): `createToolGuard`, `ToolGuard`, `ToolGuardError`, `ToolGuardErrorCode`, `AiSdkTool`, `ToolWithConfig`.
+- [Policy API](https://ai-tool-guard.readthedocs.io/en/latest/api/policy/): `evaluatePolicy`, `allow`, `deny`, `requireApproval`, `defaultPolicy`, `readOnlyPolicy`, `simulate`.
+- [Approval API](https://ai-tool-guard.readthedocs.io/en/latest/api/approval/): `ApprovalManager` and `ApprovalFlowResult`.
+- [Guards API](https://ai-tool-guard.readthedocs.io/en/latest/api/guards/): Argument guards, `checkInjection`, output filters, and `RateLimiter`.
+- [OpenTelemetry API](https://ai-tool-guard.readthedocs.io/en/latest/api/otel/): `createTracer`, `spanFromDecision`, `startToolExecutionSpan`, `startApprovalSpan`, `ATTR`.
+- [MCP API](https://ai-tool-guard.readthedocs.io/en/latest/api/mcp/): `computeFingerprint`, `pinFingerprint`, `detectDrift`, `FingerprintStore`.
+- [All Types](https://ai-tool-guard.readthedocs.io/en/latest/api/types/): Full TypeScript definitions exported from `@dortort/ai-tool-guard`.
+
+## Examples
+
+- [Vercel AI SDK Integration](https://ai-tool-guard.readthedocs.io/en/latest/examples/vercel-ai-sdk-integration/): Guarding `generateText` and `streamText` with policy rules, approval tokens, rate limits, output redaction, and OpenTelemetry.
+- [Guarding MCP-Backed Tools](https://ai-tool-guard.readthedocs.io/en/latest/examples/mcp-tool-guarding/): Pinning MCP schemas, failing closed on `mcp-drift`, and wrapping MCP tools with runtime guards.
+- [External Policy Backends](https://ai-tool-guard.readthedocs.io/en/latest/examples/external-policy-backends/): OPA/Rego, AWS Cedar, and custom ABAC `PolicyBackend` adapters with fail-closed wrappers.
+- [Agent Loop Guardrails](https://ai-tool-guard.readthedocs.io/en/latest/examples/agent-loop-guardrails/): Multi-step agent and coding-loop protection using `resolveConversationContext`, circuit breakers, and `simulate()`.
+- [Next.js Integration](https://ai-tool-guard.readthedocs.io/en/latest/examples/nextjs-integration/): App Router chat route, module-level guard singleton, and async approval endpoint.
+- [Chatbot Safety](https://ai-tool-guard.readthedocs.io/en/latest/examples/chatbot-safety/): Multi-layered support chatbot defense across risk levels.
+- [Multi-Tenant Policies](https://ai-tool-guard.readthedocs.io/en/latest/examples/multi-tenant/): Plan and role-based tool authorization with `resolveUserAttributes`.
+- [Audit Logging](https://ai-tool-guard.readthedocs.io/en/latest/examples/audit-logging/): JSONL decision logging, denial alerting, and OTel span correlation.
+- [MCP Drift Detection Example](https://ai-tool-guard.readthedocs.io/en/latest/examples/mcp-drift-detection/): Deploy-time schema pinning and runtime drift checks.
+- [Simulation & Testing](https://ai-tool-guard.readthedocs.io/en/latest/examples/simulation-testing/): Validating policy updates against recorded traces in CI/CD.
+
+## Optional
+
+- [Full Single-File Reference](https://ai-tool-guard.readthedocs.io/en/latest/llms-full.txt): Consolidated API and pattern reference optimized for single-context LLM ingestion.
+- [GitHub Repository](https://github.com/dortort/ai-tool-guard): Source code, issues, and release history.
+- [Standalone TypeScript Examples](https://github.com/dortort/ai-tool-guard/tree/main/examples): Runnable `.ts` integration files in the repository.
+- [npm Package](https://www.npmjs.com/package/@dortort/ai-tool-guard): Published `@dortort/ai-tool-guard` package metadata and versions.
