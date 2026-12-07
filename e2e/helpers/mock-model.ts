@@ -1,13 +1,11 @@
-/**
- * Factory functions wrapping MockLanguageModelV1 from ai/test
- * for e2e tests that exercise guarded tools through generateText/streamText.
- */
-
 import {
-  MockLanguageModelV1,
+  MockLanguageModelV4,
   convertArrayToReadableStream,
 } from "ai/test";
-import type { LanguageModelV1StreamPart } from "@ai-sdk/provider";
+import type {
+  LanguageModelV4StreamPart,
+  LanguageModelV4Usage,
+} from "@ai-sdk/provider";
 
 interface ToolCallSpec {
   toolName: string;
@@ -15,119 +13,107 @@ interface ToolCallSpec {
   args: Record<string, unknown>;
 }
 
-/**
- * Creates a mock model that emits the specified tool calls via doGenerate,
- * then returns final text on subsequent calls (after tool results come back).
- */
+const MOCK_USAGE: LanguageModelV4Usage = {
+  inputTokens: { total: 10, noCache: 10, cacheRead: 0, cacheWrite: 0 },
+  outputTokens: { total: 5, text: 5, reasoning: 0 },
+};
+
 export function createToolCallModel(toolCalls: ToolCallSpec[]) {
   let callCount = 0;
 
-  return new MockLanguageModelV1({
+  return new MockLanguageModelV4({
     doGenerate: async () => {
       callCount++;
       if (callCount === 1) {
         return {
-          toolCalls: toolCalls.map((tc) => ({
-            toolCallType: "function" as const,
+          content: toolCalls.map((tc) => ({
+            type: "tool-call" as const,
             toolCallId: tc.toolCallId,
             toolName: tc.toolName,
-            args: JSON.stringify(tc.args),
+            input: JSON.stringify(tc.args),
           })),
-          finishReason: "tool-calls" as const,
-          usage: { promptTokens: 10, completionTokens: 5 },
-          rawCall: { rawPrompt: null, rawSettings: {} },
+          finishReason: { unified: "tool-calls" as const, raw: "tool_calls" },
+          usage: MOCK_USAGE,
+          warnings: [],
         };
       }
       return {
-        text: "Done.",
-        finishReason: "stop" as const,
-        usage: { promptTokens: 10, completionTokens: 5 },
-        rawCall: { rawPrompt: null, rawSettings: {} },
+        content: [{ type: "text" as const, text: "Done." }],
+        finishReason: { unified: "stop" as const, raw: "stop" },
+        usage: MOCK_USAGE,
+        warnings: [],
       };
     },
   });
 }
 
-/**
- * Creates a mock model that emits different tool calls per step.
- * Each entry in `steps` is the tool calls for that generation step.
- */
-export function createMultiStepToolCallModel(
-  steps: ToolCallSpec[][],
-) {
+export function createMultiStepToolCallModel(steps: ToolCallSpec[][]) {
   let callCount = 0;
 
-  return new MockLanguageModelV1({
+  return new MockLanguageModelV4({
     doGenerate: async () => {
       const stepIndex = callCount;
       callCount++;
 
       if (stepIndex < steps.length) {
         return {
-          toolCalls: steps[stepIndex].map((tc) => ({
-            toolCallType: "function" as const,
+          content: steps[stepIndex]!.map((tc) => ({
+            type: "tool-call" as const,
             toolCallId: tc.toolCallId,
             toolName: tc.toolName,
-            args: JSON.stringify(tc.args),
+            input: JSON.stringify(tc.args),
           })),
-          finishReason: "tool-calls" as const,
-          usage: { promptTokens: 10, completionTokens: 5 },
-          rawCall: { rawPrompt: null, rawSettings: {} },
+          finishReason: { unified: "tool-calls" as const, raw: "tool_calls" },
+          usage: MOCK_USAGE,
+          warnings: [],
         };
       }
       return {
-        text: "Done.",
-        finishReason: "stop" as const,
-        usage: { promptTokens: 10, completionTokens: 5 },
-        rawCall: { rawPrompt: null, rawSettings: {} },
+        content: [{ type: "text" as const, text: "Done." }],
+        finishReason: { unified: "stop" as const, raw: "stop" },
+        usage: MOCK_USAGE,
+        warnings: [],
       };
     },
   });
 }
 
-/**
- * Creates a mock model that emits tool calls via doStream.
- */
 export function createStreamingToolCallModel(toolCalls: ToolCallSpec[]) {
   let callCount = 0;
 
-  return new MockLanguageModelV1({
+  return new MockLanguageModelV4({
     doStream: async () => {
       callCount++;
       if (callCount === 1) {
-        const chunks: LanguageModelV1StreamPart[] = [
-          ...toolCalls.map(
-            (tc) =>
-              ({
-                type: "tool-call" as const,
-                toolCallType: "function" as const,
-                toolCallId: tc.toolCallId,
-                toolName: tc.toolName,
-                args: JSON.stringify(tc.args),
-              }),
-          ),
+        const chunks: LanguageModelV4StreamPart[] = [
+          ...toolCalls.map((tc) => ({
+            type: "tool-call" as const,
+            toolCallId: tc.toolCallId,
+            toolName: tc.toolName,
+            input: JSON.stringify(tc.args),
+          })),
           {
             type: "finish" as const,
-            finishReason: "tool-calls" as const,
-            usage: { promptTokens: 10, completionTokens: 5 },
+            finishReason: { unified: "tool-calls" as const, raw: "tool_calls" },
+            usage: MOCK_USAGE,
           },
         ];
         return {
           stream: convertArrayToReadableStream(chunks),
-          rawCall: { rawPrompt: null, rawSettings: {} },
         };
       }
-      const chunks: LanguageModelV1StreamPart[] = [
-        { type: "text-delta" as const, textDelta: "Done." },
+      const chunks: LanguageModelV4StreamPart[] = [
+        { type: "text-start" as const, id: "text-1" },
+        { type: "text-delta" as const, id: "text-1", delta: "Done." },
+        { type: "text-end" as const, id: "text-1" },
         {
           type: "finish" as const,
-          finishReason: "stop" as const,
-          usage: { promptTokens: 10, completionTokens: 5 },
+          finishReason: { unified: "stop" as const, raw: "stop" },
+          usage: MOCK_USAGE,
         },
       ];
       return {
         stream: convertArrayToReadableStream(chunks),
-        rawCall: { rawPrompt: null, rawSettings: {} },
       };
     },
   });
