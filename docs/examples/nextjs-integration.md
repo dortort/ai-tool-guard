@@ -1,3 +1,7 @@
+---
+description: Next.js App Router integration with @dortort/ai-tool-guard, streamText, and human-in-the-loop approval API routes.
+---
+
 # Next.js Integration
 
 This example walks through a complete Next.js App Router setup using `ai-tool-guard` with the Vercel AI SDK. The guard is created once as a module-level singleton, tools are defined with `tool()` from the `ai` package, and a human-in-the-loop approval flow is handled through a dedicated API endpoint.
@@ -7,7 +11,7 @@ This example walks through a complete Next.js App Router setup using `ai-tool-gu
 ## Prerequisites
 
 ```bash
-npm install ai-tool-guard ai zod
+npm install @dortort/ai-tool-guard ai zod
 npm install @opentelemetry/api   # optional, for tracing
 ```
 
@@ -26,7 +30,7 @@ import {
   ToolGuardError,
   type ApprovalToken,
   type ApprovalResolution,
-} from "ai-tool-guard";
+} from "@dortort/ai-tool-guard";
 
 // ---------------------------------------------------------------------------
 // Pending approvals store
@@ -120,7 +124,7 @@ import {
   regexGuard,
   secretsFilter,
   piiOutputFilter,
-} from "ai-tool-guard";
+} from "@dortort/ai-tool-guard";
 import { guard } from "./guard";
 
 // ---------------------------------------------------------------------------
@@ -224,7 +228,7 @@ The chat route uses `streamText` from the Vercel AI SDK with the guarded tools. 
 ```ts title="app/api/chat/route.ts"
 import { streamText } from "ai";
 import { openai } from "@ai-sdk/openai";
-import { ToolGuardError } from "ai-tool-guard";
+import { ToolGuardError } from "@dortort/ai-tool-guard";
 import { guardedTools } from "@/lib/tools";
 
 export const runtime = "nodejs"; // required for long-lived approval polling

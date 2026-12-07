@@ -1,3 +1,7 @@
+---
+description: Implement human-in-the-loop tool approvals with payload-hash correlation tokens, TTL expiry, and approve-with-edits argument patching.
+---
+
 # Approval Workflows
 
 When the policy engine returns `"require-approval"` for a tool call, `ai-tool-guard` pauses execution and invokes your `ApprovalHandler`. The handler receives a signed token describing the pending call and must return a resolution — approved, denied, or approved with modified arguments.
@@ -19,7 +23,7 @@ The `ApprovalManager` class manages the full lifecycle: creating tokens, trackin
 Register an `ApprovalHandler` via `onApprovalRequired` in your guard configuration:
 
 ```ts
-import { createToolGuard, defaultPolicy } from "ai-tool-guard";
+import { createToolGuard, defaultPolicy } from "@dortort/ai-tool-guard";
 
 const guard = createToolGuard({
   rules: defaultPolicy(),
@@ -98,7 +102,7 @@ class ApprovalManager {
 Route approval requests through a Slack message. The handler sends a message, then polls for a response via a shared in-memory map updated by a Slack webhook endpoint:
 
 ```ts
-import type { ApprovalHandler, ApprovalResolution } from "ai-tool-guard";
+import type { ApprovalHandler, ApprovalResolution } from "@dortort/ai-tool-guard";
 
 // Map populated by your /slack/actions webhook handler.
 const pendingSlackResponses = new Map<string, ApprovalResolution>();
@@ -157,7 +161,7 @@ const slackApprovalHandler: ApprovalHandler = async (token) => {
 An approver can modify the arguments before the tool executes. Patched fields are merged shallowly with the original arguments and recorded in `ApprovalFlowResult.patchedFields`:
 
 ```ts
-import type { ApprovalHandler } from "ai-tool-guard";
+import type { ApprovalHandler } from "@dortort/ai-tool-guard";
 
 const editingApprovalHandler: ApprovalHandler = async (token) => {
   // Suppose the model tried to delete all records; an operator limits the scope.
@@ -196,7 +200,7 @@ For command-line tools and scripts, prompt the operator interactively using Node
 ```ts
 import * as readline from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
-import type { ApprovalHandler } from "ai-tool-guard";
+import type { ApprovalHandler } from "@dortort/ai-tool-guard";
 
 const cliApprovalHandler: ApprovalHandler = async (token) => {
   const rl = readline.createInterface({ input, output });

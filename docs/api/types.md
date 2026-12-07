@@ -1,7 +1,11 @@
-# All Types — `ai-tool-guard`
+---
+description: Complete TypeScript interface and type definitions exported from @dortort/ai-tool-guard.
+---
+
+# All Types — `@dortort/ai-tool-guard`
 
 This page documents every exported type and interface from `src/types.ts`,
-organized by domain. All of these are re-exported from the root `ai-tool-guard`
+organized by domain. All of these are re-exported from the root `@dortort/ai-tool-guard`
 path.
 
 ```ts
@@ -32,7 +36,7 @@ import type {
   McpDriftChange,
   OtelConfig,
   GuardOptions,
-} from "ai-tool-guard";
+} from "@dortort/ai-tool-guard";
 ```
 
 ---

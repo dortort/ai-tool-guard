@@ -1,4 +1,8 @@
-# Policy — `ai-tool-guard/policy`
+---
+description: API reference for evaluatePolicy, rule builders, preset policies, and simulate from @dortort/ai-tool-guard/policy.
+---
+
+# Policy — `@dortort/ai-tool-guard/policy`
 
 The policy module provides the rule evaluation engine, ergonomic rule builders,
 preset bundles, and a simulation runner for dry-run analysis.
@@ -12,7 +16,7 @@ import {
   defaultPolicy,
   readOnlyPolicy,
   simulate,
-} from "ai-tool-guard/policy";
+} from "@dortort/ai-tool-guard/policy";
 ```
 
 ---

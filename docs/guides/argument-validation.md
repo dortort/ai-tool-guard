@@ -1,3 +1,7 @@
+---
+description: Validate tool arguments before execution using zodGuard, allowlist, denylist, regexGuard, piiGuard, and custom ArgGuard validators.
+---
+
 # Argument Validation
 
 Argument guards intercept tool calls before policy evaluation and inspect the raw arguments the model supplies. They let you enforce schemas, restrict values to known-safe sets, block forbidden values, scan for PII, and apply any custom logic — all without modifying your tool implementations.
@@ -13,8 +17,8 @@ Guards target individual fields via dot-path strings (`"query"`, `"config.region
 Attach guards to a tool using the `argGuards` array on `ToolGuardConfig`:
 
 ```typescript
-import { createToolGuard } from "ai-tool-guard";
-import { allowlist, denylist, piiGuard, zodGuard } from "ai-tool-guard/guards";
+import { createToolGuard } from "@dortort/ai-tool-guard";
+import { allowlist, denylist, piiGuard, zodGuard } from "@dortort/ai-tool-guard/guards";
 import { z } from "zod";
 
 const guard = createToolGuard({
@@ -40,7 +44,7 @@ When a guard blocks a call, the engine emits a `ToolGuardError` with `code: "arg
 Validates a single field against any Zod schema. The `schema` can be any `z.ZodType`, including objects, unions, and refinements. When validation fails, the error message includes all Zod issue messages joined with semicolons.
 
 ```typescript
-import { zodGuard } from "ai-tool-guard/guards";
+import { zodGuard } from "@dortort/ai-tool-guard/guards";
 import { z } from "zod";
 
 // Reject calls where `limit` is not a positive integer under 1000.
@@ -64,7 +68,7 @@ zodGuard({
 Blocks calls where the field value is not present in the provided array. Uses strict equality (`===`).
 
 ```typescript
-import { allowlist } from "ai-tool-guard/guards";
+import { allowlist } from "@dortort/ai-tool-guard/guards";
 
 // Only allow writes to known environments.
 allowlist("environment", ["staging", "canary"]);
@@ -78,7 +82,7 @@ allowlist("config.database", ["analytics", "reporting", "logs"]);
 Blocks calls where the field value appears in the denied array. The logical inverse of `allowlist`.
 
 ```typescript
-import { denylist } from "ai-tool-guard/guards";
+import { denylist } from "@dortort/ai-tool-guard/guards";
 
 // Prevent reads from sensitive tables.
 denylist("table", ["users_pii", "payment_methods", "audit_log"]);
@@ -97,7 +101,7 @@ Validates that a string field matches (or does not match) a regular expression.
 | `message` | `string` | built-in | Custom violation message returned to the caller. |
 
 ```typescript
-import { regexGuard } from "ai-tool-guard/guards";
+import { regexGuard } from "@dortort/ai-tool-guard/guards";
 
 // Value must look like a valid S3 bucket name.
 regexGuard("bucket", /^[a-z0-9][a-z0-9\-]{1,61}[a-z0-9]$/, {
@@ -129,7 +133,7 @@ Detected PII types:
 | `ip-address` | IPv4 addresses |
 
 ```typescript
-import { piiGuard } from "ai-tool-guard/guards";
+import { piiGuard } from "@dortort/ai-tool-guard/guards";
 
 // Reject any PII in a free-text query field.
 piiGuard("query");
@@ -159,7 +163,7 @@ Traversal stops safely if any intermediate property is `null` or not an object. 
 Setting `field: "*"` passes the entire `args` object — rather than a single field — to the `validate` function. Use this for cross-field rules or full-args inspection:
 
 ```typescript
-import type { ArgGuard } from "ai-tool-guard";
+import type { ArgGuard } from "@dortort/ai-tool-guard";
 
 const noEmptyArgs: ArgGuard = {
   field: "*",
@@ -177,7 +181,7 @@ const noEmptyArgs: ArgGuard = {
 Implement `ArgGuard` directly for any logic not covered by the built-ins:
 
 ```typescript
-import type { ArgGuard, PolicyContext } from "ai-tool-guard";
+import type { ArgGuard, PolicyContext } from "@dortort/ai-tool-guard";
 
 const domainAllowlistGuard: ArgGuard = {
   field: "url",
@@ -206,7 +210,7 @@ Return a non-null string to block the call with that message. Return `null` to p
 The runner function that executes all guards and collects results:
 
 ```typescript
-import { evaluateArgGuards } from "ai-tool-guard/guards";
+import { evaluateArgGuards } from "@dortort/ai-tool-guard/guards";
 
 const result = await evaluateArgGuards(guards, ctx);
 // result.passed    — true if no violations
@@ -222,14 +226,14 @@ Guards are always run to completion — all guards are evaluated even after a vi
 Layer multiple guards to enforce types, restrict targets, and prevent PII leakage in query text:
 
 ```typescript
-import { createToolGuard } from "ai-tool-guard";
+import { createToolGuard } from "@dortort/ai-tool-guard";
 import {
   allowlist,
   denylist,
   piiGuard,
   regexGuard,
   zodGuard,
-} from "ai-tool-guard/guards";
+} from "@dortort/ai-tool-guard/guards";
 import { z } from "zod";
 
 const guard = createToolGuard();
@@ -268,7 +272,7 @@ const wrappedDbQuery = guard.guardTool("dbQuery", dbQueryTool, {
 Guards receive the full `PolicyContext`, including `userAttributes`. Use this to apply per-tenant restrictions:
 
 ```typescript
-import type { ArgGuard } from "ai-tool-guard";
+import type { ArgGuard } from "@dortort/ai-tool-guard";
 
 const tenantScopedRegionGuard: ArgGuard = {
   field: "region",
@@ -288,7 +292,7 @@ const tenantScopedRegionGuard: ArgGuard = {
 Use `field: "*"` when a rule requires inspecting multiple arguments together:
 
 ```typescript
-import type { ArgGuard } from "ai-tool-guard";
+import type { ArgGuard } from "@dortort/ai-tool-guard";
 
 const exportSizeGuard: ArgGuard = {
   field: "*",

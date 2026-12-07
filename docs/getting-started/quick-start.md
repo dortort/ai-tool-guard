@@ -1,3 +1,7 @@
+---
+description: Wrap your first Vercel AI SDK tools with @dortort/ai-tool-guard policy rules, approvals, and decision logging in five minutes.
+---
+
 # Quick Start
 
 Get your first guarded tool running in 5 minutes.
@@ -7,7 +11,7 @@ Get your first guarded tool running in 5 minutes.
 The following example shows a minimal but complete integration of `ai-tool-guard` with the Vercel AI SDK.
 
 ```ts
-import { createToolGuard, defaultPolicy } from "ai-tool-guard";
+import { createToolGuard, defaultPolicy } from "@dortort/ai-tool-guard";
 import { generateText, tool } from "ai";
 import { openai } from "@ai-sdk/openai";
 import { z } from "zod";
@@ -76,13 +80,13 @@ You can replace or extend `defaultPolicy()` with your own rules. See [Policy Eng
 
 **`onApprovalRequired`**
 
-An async callback invoked when a tool call requires approval before execution. The callback receives an approval token containing the tool name and original arguments. It must return an object with `{ approved: boolean, approvedBy: string }`. Return `{ approved: false }` to deny the call at runtime.
+An async callback invoked when a tool call requires approval before execution. The callback receives an `ApprovalToken` containing the tool name, original arguments, correlation `payloadHash`, and optional `ttlMs`. It returns an `ApprovalResolution` (`{ approved: boolean, approvedBy?: string, patchedArgs?: Record<string, unknown>, reason?: string }`). Return `{ approved: false, reason: "..." }` to deny the call at runtime.
 
 This callback is your integration point for external approval systems — a Slack notification, an internal dashboard, or any other human-in-the-loop mechanism.
 
 **`onDecision`**
 
-A synchronous callback invoked after every policy evaluation. The decision record includes the tool name, the verdict (`allow`, `deny`, or `approve`), the reason string from the matching rule, and the sanitized arguments. Use this for audit logging, metrics, or debugging.
+A callback (sync or async) invoked after every policy evaluation. The `DecisionRecord` includes the tool name, the verdict (`"allow"`, `"deny"`, or `"require-approval"`), the matched rule IDs, risk metadata, user attributes consumed, evaluation duration, and the reason string from the decisive rule. Use this for audit logging, metrics, or debugging.
 
 ### Step 3 — Wrap tools with risk levels
 
@@ -113,20 +117,20 @@ const result = await generateText({
 
 When the model invoked `getWeather` with `{ city: "Tokyo" }`, the following pipeline ran inside the guarded execute function:
 
-**Injection detection**
-The raw arguments were scanned for prompt injection patterns before any policy rule was evaluated. Arguments that trigger injection heuristics are rejected before they reach your `execute` implementation.
+**Injection detection (when configured)**
+If `injectionDetection` is configured on `createToolGuard()`, raw arguments are scanned for prompt injection patterns before argument validation and policy evaluation.
 
 **Policy evaluation**
-The rule list was evaluated in order. The first rule matching the tool name and risk level determined the verdict.
+All matching rules are evaluated in descending priority order, keeping the most restrictive verdict (`deny` > `require-approval` > `allow`).
 
 **Verdict for `getWeather` (low risk)**
 `defaultPolicy()` maps `low` to `allow`, so the call was permitted immediately and forwarded to your `execute` function without interruption.
 
 **Verdict for `deleteUser` (high risk)**
-Had the model attempted to call `deleteUser`, `defaultPolicy()` would have mapped `high` to `deny`. The call would have been blocked and a denial reason returned to the model rather than executing the deletion.
+Had the model attempted to call `deleteUser`, `defaultPolicy()` would have mapped `high` to `deny`. The guard throws a `ToolGuardError` with `code: "policy-denied"` instead of executing the deletion.
 
 **Decision record emitted**
-`onDecision` was called with the verdict, tool name, reason string, and sanitized arguments. This fires for every tool call regardless of outcome, giving you a complete audit trail.
+`onDecision` was called with the structured `DecisionRecord` (`verdict`, `toolName`, `matchedRules`, `riskLevel`, `reason`, `evalDurationMs`, and more). This fires for every policy evaluation regardless of outcome, giving you a complete audit trail.
 
 **OpenTelemetry spans**
 If `@opentelemetry/api` is present in your project, `ai-tool-guard` automatically emits spans for each policy evaluation. No additional configuration is required.

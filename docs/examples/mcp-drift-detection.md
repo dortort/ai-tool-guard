@@ -1,3 +1,7 @@
+---
+description: Pinning MCP tool schemas at deploy time and detecting runtime schema drift across environments.
+---
+
 # MCP Drift Detection
 
 This example demonstrates how to pin MCP tool schemas at deploy time and detect when a server changes its tool definitions unexpectedly. Schema drift can introduce security vulnerabilities or break assumptions your policy rules depend on.
@@ -18,7 +22,7 @@ Use `pinFingerprint` to create a cryptographic record of each tool's schema. The
 import {
   pinFingerprint,
   FingerprintStore,
-} from "ai-tool-guard/mcp";
+} from "@dortort/ai-tool-guard/mcp";
 
 // Schemas as reported by each MCP server at deploy time.
 const dbToolSchemas = [
@@ -109,7 +113,7 @@ Running this script produces a `fingerprints.json` file containing an array of p
 The `FingerprintStore` is an in-memory reference implementation. Use it for CRUD operations and JSON serialization.
 
 ```ts title="lib/fingerprint-ops.ts"
-import { FingerprintStore, pinFingerprint } from "ai-tool-guard/mcp";
+import { FingerprintStore, pinFingerprint } from "@dortort/ai-tool-guard/mcp";
 
 const store = new FingerprintStore();
 
@@ -145,7 +149,7 @@ At startup or on a schedule, fetch the current schemas from each MCP server and 
 import {
   FingerprintStore,
   detectDrift,
-} from "ai-tool-guard/mcp";
+} from "@dortort/ai-tool-guard/mcp";
 import { readFileSync } from "node:fs";
 
 // Load pinned fingerprints from deploy-time export.
@@ -242,7 +246,7 @@ Drift detected: 2 change(s).
 Pin different schema versions per environment. This is useful when staging and production run different MCP server versions.
 
 ```ts title="lib/env-pinning.ts"
-import { pinFingerprint, FingerprintStore } from "ai-tool-guard/mcp";
+import { pinFingerprint, FingerprintStore } from "@dortort/ai-tool-guard/mcp";
 
 const store = new FingerprintStore();
 

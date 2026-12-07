@@ -1,4 +1,8 @@
-# MCP — `ai-tool-guard/mcp`
+---
+description: API reference for computeFingerprint, pinFingerprint, detectDrift, and FingerprintStore from @dortort/ai-tool-guard/mcp.
+---
+
+# MCP — `@dortort/ai-tool-guard/mcp`
 
 The MCP module provides tool schema fingerprinting and drift detection for Model
 Context Protocol servers. It detects when a remote tool's schema changes between
@@ -10,7 +14,7 @@ import {
   pinFingerprint,
   detectDrift,
   FingerprintStore,
-} from "ai-tool-guard/mcp";
+} from "@dortort/ai-tool-guard/mcp";
 ```
 
 ---

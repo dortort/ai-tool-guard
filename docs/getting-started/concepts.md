@@ -1,3 +1,7 @@
+---
+description: Understand the execution pipeline, risk levels, decision verdicts, policy escalation, and approval tokens in @dortort/ai-tool-guard.
+---
+
 # Core Concepts
 
 Understand the key abstractions and mental model behind ai-tool-guard.

@@ -1,3 +1,7 @@
+---
+description: Capture structured DecisionRecord audit logs with matched rules, risk metadata, evaluation latency, and redactions.
+---
+
 # Decision Records
 
 ## Overview
@@ -63,7 +67,7 @@ All 12 fields:
 Register a callback to receive every `DecisionRecord` as it is produced:
 
 ```typescript
-import { createToolGuard } from 'ai-tool-guard';
+import { createToolGuard } from '@dortort/ai-tool-guard';
 
 const guard = createToolGuard({
   rules: [...],
@@ -101,7 +105,7 @@ onDecision: (record) => {
 Write every decision to a structured log file for compliance and post-hoc analysis:
 
 ```typescript
-import { createToolGuard } from 'ai-tool-guard';
+import { createToolGuard } from '@dortort/ai-tool-guard';
 import fs from 'node:fs';
 
 const auditStream = fs.createWriteStream('audit.jsonl', { flags: 'a' });
@@ -121,7 +125,7 @@ Each line in the output is a complete, self-contained JSON object. The `id` fiel
 Send denied decisions to an alerting system in real time:
 
 ```typescript
-import { createToolGuard } from 'ai-tool-guard';
+import { createToolGuard } from '@dortort/ai-tool-guard';
 import { alerting } from './alerting.js';
 
 const guard = createToolGuard({
@@ -149,8 +153,8 @@ const guard = createToolGuard({
 Collect decision records for a compliance dashboard that tracks tool usage, risk distribution, and denial rates:
 
 ```typescript
-import { createToolGuard } from 'ai-tool-guard';
-import type { DecisionRecord } from 'ai-tool-guard';
+import { createToolGuard } from '@dortort/ai-tool-guard';
+import type { DecisionRecord } from '@dortort/ai-tool-guard';
 
 const dailyStats = {
   total: 0,
@@ -176,8 +180,8 @@ const guard = createToolGuard({
 The `id` field on each `DecisionRecord` is a UUIDv4 that can be attached to OTel spans as a custom attribute, enabling correlation between the structured audit log and distributed traces:
 
 ```typescript
-import { createToolGuard } from 'ai-tool-guard';
-import { createTracer, ATTR } from 'ai-tool-guard/otel';
+import { createToolGuard } from '@dortort/ai-tool-guard';
+import { createTracer, ATTR } from '@dortort/ai-tool-guard/otel';
 
 const tracer = createTracer({ tracerName: 'my-service' });
 
@@ -270,8 +274,8 @@ function getToolStats() {
 Buffer and batch-send decision records to an external audit service:
 
 ```typescript
-import { createToolGuard } from 'ai-tool-guard';
-import type { DecisionRecord } from 'ai-tool-guard';
+import { createToolGuard } from '@dortort/ai-tool-guard';
+import type { DecisionRecord } from '@dortort/ai-tool-guard';
 
 const buffer: DecisionRecord[] = [];
 

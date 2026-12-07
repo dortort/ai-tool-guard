@@ -1,3 +1,7 @@
+---
+description: Install @dortort/ai-tool-guard, configure peer dependencies and ESM TypeScript settings, and explore subpath exports.
+---
+
 # Installation
 
 This guide walks through installing `ai-tool-guard` and configuring your project for use with the library.
@@ -14,7 +18,7 @@ Before installing, ensure your environment meets the following requirements:
 Install `ai-tool-guard` from npm:
 
 ```bash
-npm install ai-tool-guard
+npm install @dortort/ai-tool-guard
 ```
 
 ## Peer Dependencies
@@ -38,7 +42,7 @@ npm install ai zod
 
 | Package | Version | Purpose |
 |---------|---------|---------|
-| `@opentelemetry/api` | `>=1.0.0` | Enables structured tracing via the `ai-tool-guard/otel` subpath export |
+| `@opentelemetry/api` | `>=1.0.0` | Enables structured tracing via the `@dortort/ai-tool-guard/otel` subpath export |
 
 Install if you intend to use the OpenTelemetry integration:
 
@@ -47,7 +51,7 @@ npm install @opentelemetry/api
 ```
 
 !!! info "OpenTelemetry is opt-in"
-    The core library and all other subpath exports function without `@opentelemetry/api`. You only need it if you import from `ai-tool-guard/otel`.
+    The core library and all other subpath exports function without `@opentelemetry/api`. You only need it if you import from `@dortort/ai-tool-guard/otel`.
 
 ## TypeScript Configuration
 
@@ -76,7 +80,7 @@ npm install @opentelemetry/api
 After installing, confirm everything is wired up correctly by running a quick import check. Create a temporary file:
 
 ```ts title="verify.ts"
-import { createToolGuard } from "ai-tool-guard";
+import { createToolGuard } from "@dortort/ai-tool-guard";
 
 const guard = createToolGuard();
 console.log("ai-tool-guard is ready!");
@@ -102,25 +106,25 @@ If you encounter a module resolution error, double-check that your `tsconfig.jso
 
 | Import path | Contents |
 |-------------|----------|
-| `ai-tool-guard` | Core API — `createToolGuard`, `ToolGuard`, `ToolGuardError` |
-| `ai-tool-guard/policy` | Policy engine — `evaluatePolicy`, `allow`, `deny`, `requireApproval`, `simulate` |
-| `ai-tool-guard/approval` | Approval flow — `ApprovalManager` |
-| `ai-tool-guard/guards` | Built-in guards — `zodGuard`, `allowlist`, `denylist`, `secretsFilter`, `RateLimiter`, and more |
-| `ai-tool-guard/otel` | OpenTelemetry integration — `createTracer`, `ATTR`, span helpers |
-| `ai-tool-guard/mcp` | MCP drift detection — `detectDrift`, `FingerprintStore` |
+| `@dortort/ai-tool-guard` | Core API — `createToolGuard`, `ToolGuard`, `ToolGuardError` |
+| `@dortort/ai-tool-guard/policy` | Policy engine — `evaluatePolicy`, `allow`, `deny`, `requireApproval`, `simulate` |
+| `@dortort/ai-tool-guard/approval` | Approval flow — `ApprovalManager` |
+| `@dortort/ai-tool-guard/guards` | Built-in guards — `zodGuard`, `allowlist`, `denylist`, `secretsFilter`, `RateLimiter`, and more |
+| `@dortort/ai-tool-guard/otel` | OpenTelemetry integration — `createTracer`, `ATTR`, span helpers |
+| `@dortort/ai-tool-guard/mcp` | MCP drift detection — `detectDrift`, `FingerprintStore` |
 
 ### Usage example
 
 Rather than importing everything from the root, prefer the specific subpath for the functionality you need:
 
 ```ts
-import { createToolGuard } from "ai-tool-guard";
-import { allow, deny, requireApproval } from "ai-tool-guard/policy";
-import { zodGuard, secretsFilter } from "ai-tool-guard/guards";
+import { createToolGuard } from "@dortort/ai-tool-guard";
+import { allow, deny, requireApproval } from "@dortort/ai-tool-guard/policy";
+import { zodGuard, secretsFilter } from "@dortort/ai-tool-guard/guards";
 ```
 
 !!! tip "Import from the root when in doubt"
-    The root `ai-tool-guard` export re-exports the most commonly used symbols. Start there and switch to subpath imports once you know which modules you rely on.
+    The root `@dortort/ai-tool-guard` export re-exports the most commonly used symbols. Start there and switch to subpath imports once you know which modules you rely on.
 
 ## Next Steps
 

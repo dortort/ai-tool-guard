@@ -1,4 +1,8 @@
-# OpenTelemetry — `ai-tool-guard/otel`
+---
+description: API reference for createTracer, span helpers, and ATTR constants from @dortort/ai-tool-guard/otel.
+---
+
+# OpenTelemetry — `@dortort/ai-tool-guard/otel`
 
 The OTel module provides tracer creation and pre-built span helpers for the main
 guard pipeline stages. It depends on `@opentelemetry/api` as an optional peer
@@ -12,8 +16,8 @@ import {
   startToolExecutionSpan,
   startApprovalSpan,
   ATTR,
-} from "ai-tool-guard/otel";
-import type { Span, Tracer } from "ai-tool-guard/otel";
+} from "@dortort/ai-tool-guard/otel";
+import type { Span, Tracer } from "@dortort/ai-tool-guard/otel";
 ```
 
 ---
@@ -134,7 +138,7 @@ Object of 16 semantic attribute key strings. Import and use these constants when
 setting span attributes to ensure consistent naming across services.
 
 ```ts
-import { ATTR } from "ai-tool-guard/otel";
+import { ATTR } from "@dortort/ai-tool-guard/otel";
 span.setAttribute(ATTR.DECISION_VERDICT, "deny");
 ```
 

@@ -1,6 +1,10 @@
+---
+description: Complete API reference for all six @dortort/ai-tool-guard package entry points.
+---
+
 # API Reference
 
-This reference documents every public export from `ai-tool-guard`. The library is
+This reference documents every public export from `@dortort/ai-tool-guard`. The library is
 distributed as a single npm package with six import paths, each focused on a
 distinct concern.
 
@@ -8,18 +12,18 @@ distinct concern.
 
 | Import path | Purpose |
 |---|---|
-| `ai-tool-guard` | Core guard factory, `ToolGuard` class, error types, and all re-exports |
-| `ai-tool-guard/policy` | Policy rule builders, preset bundles, engine, and simulation |
-| `ai-tool-guard/approval` | Approval lifecycle manager |
-| `ai-tool-guard/guards` | Argument guards, injection detection, output filters, rate limiter |
-| `ai-tool-guard/otel` | OpenTelemetry span helpers and semantic attribute constants |
-| `ai-tool-guard/mcp` | MCP tool fingerprinting and drift detection |
+| `@dortort/ai-tool-guard` | Core guard factory, `ToolGuard` class, error types, and all re-exports |
+| `@dortort/ai-tool-guard/policy` | Policy rule builders, preset bundles, engine, and simulation |
+| `@dortort/ai-tool-guard/approval` | Approval lifecycle manager |
+| `@dortort/ai-tool-guard/guards` | Argument guards, injection detection, output filters, rate limiter |
+| `@dortort/ai-tool-guard/otel` | OpenTelemetry span helpers and semantic attribute constants |
+| `@dortort/ai-tool-guard/mcp` | MCP tool fingerprinting and drift detection |
 
-All six paths are also re-exported from the root `ai-tool-guard` path, so you can
+All six paths are also re-exported from the root `@dortort/ai-tool-guard` path, so you can
 import everything from one place if you prefer:
 
 ```ts
-import { createToolGuard, allow, deny, secretsFilter, ATTR } from "ai-tool-guard";
+import { createToolGuard, allow, deny, secretsFilter, ATTR } from "@dortort/ai-tool-guard";
 ```
 
 ---
@@ -40,7 +44,7 @@ import { createToolGuard, allow, deny, secretsFilter, ATTR } from "ai-tool-guard
 | `ToolExecuteOptions` | interface | Options forwarded to the tool's execute function |
 | `ToolWithConfig` | interface | `guardTools()` input entry: tool plus guard config |
 
-### Policy (`ai-tool-guard/policy`)
+### Policy (`@dortort/ai-tool-guard/policy`)
 
 | Export | Kind | Description |
 |---|---|---|
@@ -58,7 +62,7 @@ import { createToolGuard, allow, deny, secretsFilter, ATTR } from "ai-tool-guard
 | `RecordedToolCall` | interface | A captured tool call for simulation |
 | `SimulationResult` | interface | Aggregate result of a simulation run |
 
-### Approval (`ai-tool-guard/approval`)
+### Approval (`@dortort/ai-tool-guard/approval`)
 
 | Export | Kind | Description |
 |---|---|---|
@@ -68,7 +72,7 @@ import { createToolGuard, allow, deny, secretsFilter, ATTR } from "ai-tool-guard
 | `ApprovalResolution` | interface | Handler response (approved/denied/patched) |
 | `ApprovalHandler` | type | Callback type for approval handlers |
 
-### Guards (`ai-tool-guard/guards`)
+### Guards (`@dortort/ai-tool-guard/guards`)
 
 | Export | Kind | Description |
 |---|---|---|
@@ -90,7 +94,7 @@ import { createToolGuard, allow, deny, secretsFilter, ATTR } from "ai-tool-guard
 | `OutputFilterChainResult` | interface | Aggregate result of running a filter chain |
 | `RateLimitAcquireResult` | interface | Outcome of a rate limit acquire attempt |
 
-### OpenTelemetry (`ai-tool-guard/otel`)
+### OpenTelemetry (`@dortort/ai-tool-guard/otel`)
 
 | Export | Kind | Description |
 |---|---|---|
@@ -103,7 +107,7 @@ import { createToolGuard, allow, deny, secretsFilter, ATTR } from "ai-tool-guard
 | `Tracer` | interface | Minimal tracer interface |
 | `OtelConfig` | interface | OTel configuration options |
 
-### MCP (`ai-tool-guard/mcp`)
+### MCP (`@dortort/ai-tool-guard/mcp`)
 
 | Export | Kind | Description |
 |---|---|---|

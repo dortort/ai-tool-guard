@@ -1,3 +1,7 @@
+---
+description: Structured JSONL audit logging, denial alerting, and OpenTelemetry span correlation for guarded AI tools.
+---
+
 # Complete Audit Trail
 
 This example builds a comprehensive audit system on top of `ai-tool-guard`. Every decision — allow, deny, or require-approval — is written to a structured JSON lines log. Output filter redactions are tracked alongside policy decisions. OpenTelemetry spans are correlated with decision records. A simple alerting function detects repeated denials in the same session.
@@ -34,7 +38,7 @@ The logger writes every decision to a JSON lines file, routing events through se
 ```ts title="lib/audit-logger.ts"
 import { appendFileSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
-import type { DecisionRecord } from "ai-tool-guard";
+import type { DecisionRecord } from "@dortort/ai-tool-guard";
 
 export interface AuditEvent {
   /** ISO-8601 write timestamp (may differ slightly from record.timestamp). */
@@ -123,7 +127,7 @@ export const auditLogger = new AuditLogger("/var/log/tool-guard/decisions.jsonl"
 A session that accumulates multiple denials in a short window may indicate an adversarial prompt or a misconfigured model. The alerter reads recent denials from an in-memory ring buffer and fires when a threshold is crossed.
 
 ```ts title="lib/denial-alerter.ts"
-import type { DecisionRecord } from "ai-tool-guard";
+import type { DecisionRecord } from "@dortort/ai-tool-guard";
 
 interface DenialEvent {
   toolName: string;
@@ -199,7 +203,7 @@ import {
   requireApproval,
   deny,
   type DecisionRecord,
-} from "ai-tool-guard";
+} from "@dortort/ai-tool-guard";
 import { auditLogger } from "./audit-logger";
 import { denialAlerter } from "./denial-alerter";
 
@@ -397,7 +401,7 @@ import { streamText } from "ai";
 import { openai } from "@ai-sdk/openai";
 import { tool } from "ai";
 import { z } from "zod";
-import { ToolGuardError, secretsFilter } from "ai-tool-guard";
+import { ToolGuardError, secretsFilter } from "@dortort/ai-tool-guard";
 import { createAuditedGuard } from "@/lib/otel-guard";
 
 export async function POST(request: Request) {

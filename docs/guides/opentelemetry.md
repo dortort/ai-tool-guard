@@ -1,3 +1,7 @@
+---
+description: Emit OpenTelemetry spans and semantic attributes (ATTR) across policy evaluation, approvals, execution, and output filtering.
+---
+
 # OpenTelemetry Integration
 
 ## Overview
@@ -19,7 +23,7 @@ npm install @opentelemetry/api
 Enable tracing in `createToolGuard`:
 
 ```typescript
-import { createToolGuard } from 'ai-tool-guard';
+import { createToolGuard } from '@dortort/ai-tool-guard';
 
 const guard = createToolGuard({
   rules: [...],
@@ -84,7 +88,7 @@ The library emits the following spans. All span names are prefixed with `ai_tool
 All attribute keys are available via the exported `ATTR` constant object. Import it to avoid relying on raw strings:
 
 ```typescript
-import { ATTR } from 'ai-tool-guard/otel';
+import { ATTR } from '@dortort/ai-tool-guard/otel';
 ```
 
 The full set of 16 attributes:
@@ -119,7 +123,7 @@ The following functions are exported from the tracing module for cases where you
 Attempts a dynamic `require('@opentelemetry/api')` using Node's `createRequire` for ESM compatibility. Returns the real OTel tracer if the package is available, or a no-op tracer otherwise. The result is cached after the first call for the same `tracerName`.
 
 ```typescript
-import { createTracer } from 'ai-tool-guard/otel';
+import { createTracer } from '@dortort/ai-tool-guard/otel';
 
 const tracer = createTracer({ tracerName: 'my-component' });
 const span = tracer.startSpan('my.operation');
@@ -161,7 +165,7 @@ Configure the OTel Node SDK with an OTLP HTTP exporter before creating the guard
 ```typescript
 import { NodeSDK } from '@opentelemetry/sdk-node';
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http';
-import { createToolGuard } from 'ai-tool-guard';
+import { createToolGuard } from '@dortort/ai-tool-guard';
 
 const sdk = new NodeSDK({
   serviceName: 'my-ai-service',
@@ -189,8 +193,8 @@ const guard = createToolGuard({
 Use `onDecision` alongside `createTracer` to add application-specific attributes to child spans that the library does not produce by default:
 
 ```typescript
-import { createToolGuard } from 'ai-tool-guard';
-import { createTracer, ATTR } from 'ai-tool-guard/otel';
+import { createToolGuard } from '@dortort/ai-tool-guard';
+import { createTracer, ATTR } from '@dortort/ai-tool-guard/otel';
 
 const tracer = createTracer({ tracerName: 'my-app-enrichment' });
 
@@ -217,7 +221,7 @@ const guard = createToolGuard({
 Use `defaultAttributes` with a per-request guard factory to attach tenant context to every span:
 
 ```typescript
-import { createToolGuard } from 'ai-tool-guard';
+import { createToolGuard } from '@dortort/ai-tool-guard';
 
 function createTenantGuard(tenantId: string) {
   return createToolGuard({

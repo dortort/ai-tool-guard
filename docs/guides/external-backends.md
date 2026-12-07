@@ -1,3 +1,7 @@
+---
+description: Delegate tool policy evaluation to Open Policy Agent (OPA), AWS Cedar, or a custom ABAC service via PolicyBackend.
+---
+
 # External Backends
 
 `ai-tool-guard` can delegate policy decisions to an external engine — Open Policy Agent (OPA), AWS Cedar, a custom database-backed ABAC system, or any other service — through the `PolicyBackend` interface. The external backend is evaluated first; built-in rules then apply with escalation semantics on top of the backend result.
@@ -16,8 +20,8 @@ External backends are useful when:
 Implement the `PolicyBackend` interface and pass the instance as `backend` in `GuardOptions`:
 
 ```ts
-import { createToolGuard } from "ai-tool-guard";
-import type { PolicyBackend, PolicyContext, PolicyBackendResult } from "ai-tool-guard";
+import { createToolGuard } from "@dortort/ai-tool-guard";
+import type { PolicyBackend, PolicyContext, PolicyBackendResult } from "@dortort/ai-tool-guard";
 
 const myBackend: PolicyBackend = {
   name: "my-policy-service",
@@ -71,7 +75,7 @@ The context object passed to `evaluate` contains:
 The following example calls a locally running OPA server using the REST API. The Rego policy receives the tool name and user attributes and returns a decision object.
 
 ```ts
-import type { PolicyBackend, PolicyContext, PolicyBackendResult } from "ai-tool-guard";
+import type { PolicyBackend, PolicyContext, PolicyBackendResult } from "@dortort/ai-tool-guard";
 
 // Example Rego policy (data.toolguard.authz):
 //
@@ -129,7 +133,7 @@ const guard = createToolGuard({ backend: opaBackend });
 For teams that store permissions in a relational database, a custom backend can query the database and translate rows into verdicts:
 
 ```ts
-import type { PolicyBackend, PolicyContext, PolicyBackendResult } from "ai-tool-guard";
+import type { PolicyBackend, PolicyContext, PolicyBackendResult } from "@dortort/ai-tool-guard";
 
 interface Permission {
   toolPattern: string;
@@ -190,7 +194,7 @@ const guard = createToolGuard({
 You can layer built-in rules on top of a backend. The engine applies escalation: if the built-in rules produce a stricter verdict than the backend, the stricter verdict wins.
 
 ```ts
-import { createToolGuard, deny } from "ai-tool-guard";
+import { createToolGuard, deny } from "@dortort/ai-tool-guard";
 
 const guard = createToolGuard({
   backend: opaBackend,

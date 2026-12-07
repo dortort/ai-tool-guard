@@ -1,3 +1,7 @@
+---
+description: Layered customer support chatbot guardrails with injection detection, argument validation, PII redaction, and rate limiting.
+---
+
 # Building a Safe Chatbot
 
 This example builds a customer support chatbot with layered defenses: injection detection on incoming input, argument validation on every tool call, output filtering to prevent data leakage, conversation-aware escalation, and rate limiting to resist abuse. All five tools operate at different risk levels so you can see how the guard behaves across the spectrum.
@@ -26,7 +30,7 @@ import {
   requireApproval,
   type DecisionRecord,
   type ConversationContext,
-} from "ai-tool-guard";
+} from "@dortort/ai-tool-guard";
 import { appendFileSync } from "node:fs";
 
 // ---------------------------------------------------------------------------
@@ -227,7 +231,7 @@ import {
   piiGuard,
   secretsFilter,
   piiOutputFilter,
-} from "ai-tool-guard";
+} from "@dortort/ai-tool-guard";
 import { createChatbotGuard } from "./chatbot-guard";
 
 // ---------------------------------------------------------------------------
@@ -380,7 +384,7 @@ export function buildTools(sessionId: string) {
 ```ts title="app/api/chat/route.ts"
 import { streamText } from "ai";
 import { openai } from "@ai-sdk/openai";
-import { ToolGuardError } from "ai-tool-guard";
+import { ToolGuardError } from "@dortort/ai-tool-guard";
 import { buildTools } from "@/lib/chatbot-tools";
 
 export async function POST(request: Request) {

@@ -1,11 +1,15 @@
-# Core — `ai-tool-guard`
+---
+description: API reference for createToolGuard, ToolGuard, ToolGuardError, and root exports from @dortort/ai-tool-guard.
+---
+
+# Core — `@dortort/ai-tool-guard`
 
 The root import path is the primary integration point. It provides the guard
 factory, the `ToolGuard` class, and the error type, together with re-exports of
 every type defined in the library.
 
 ```ts
-import { createToolGuard, ToolGuard, ToolGuardError } from "ai-tool-guard";
+import { createToolGuard, ToolGuard, ToolGuardError } from "@dortort/ai-tool-guard";
 ```
 
 ---

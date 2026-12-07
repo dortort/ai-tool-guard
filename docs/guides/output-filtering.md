@@ -1,3 +1,7 @@
+---
+description: Redact secrets and PII or block sensitive tool outputs before results reach the model using secretsFilter, piiOutputFilter, and customFilter.
+---
+
 # Output Filtering
 
 Output filters run after a tool executes and before the result is returned to the model. They give you egress control over what the model sees: secrets can be redacted, PII can be removed, and specific categories of output can be blocked entirely. Filters compose into a chain, each receiving the output of the previous one.
@@ -15,8 +19,8 @@ Redacted field names are accumulated across all filters and recorded in the `Dec
 ## Basic Usage
 
 ```typescript
-import { createToolGuard } from "ai-tool-guard";
-import { piiOutputFilter, secretsFilter } from "ai-tool-guard/guards";
+import { createToolGuard } from "@dortort/ai-tool-guard";
+import { piiOutputFilter, secretsFilter } from "@dortort/ai-tool-guard/guards";
 
 const guard = createToolGuard();
 
@@ -48,8 +52,8 @@ Redacts common secrets from string output using pattern matching. The built-in r
 Matched content is replaced with `[REDACTED]` by default.
 
 ```typescript
-import { secretsFilter } from "ai-tool-guard/guards";
-import type { RedactionRule } from "ai-tool-guard/guards";
+import { secretsFilter } from "@dortort/ai-tool-guard/guards";
+import type { RedactionRule } from "@dortort/ai-tool-guard/guards";
 
 // Use with no arguments for default rules only.
 secretsFilter();
@@ -75,7 +79,7 @@ Redacts PII from string output. By default all four PII types are active. Pass `
 | `credit-card` | `[CARD REDACTED]` (Luhn-validated matches only) |
 
 ```typescript
-import { piiOutputFilter } from "ai-tool-guard/guards";
+import { piiOutputFilter } from "@dortort/ai-tool-guard/guards";
 
 // Redact all PII types.
 piiOutputFilter();
@@ -91,8 +95,8 @@ Credit card redaction uses Luhn validation to confirm a match is a real card num
 Create a filter from any function. Use this for domain-specific logic, content classification, size limiting, or any check that the built-in filters do not cover.
 
 ```typescript
-import { customFilter } from "ai-tool-guard/guards";
-import type { OutputFilterResult, PolicyContext } from "ai-tool-guard";
+import { customFilter } from "@dortort/ai-tool-guard/guards";
+import type { OutputFilterResult, PolicyContext } from "@dortort/ai-tool-guard";
 
 const sizeLimitFilter = customFilter(
   "size-limit",
@@ -119,7 +123,7 @@ fn(result: unknown, ctx: PolicyContext): Promise<OutputFilterResult>
 The chain runner. Typically called internally by the guard engine, but exposed for testing and custom integration:
 
 ```typescript
-import { runOutputFilters } from "ai-tool-guard/guards";
+import { runOutputFilters } from "@dortort/ai-tool-guard/guards";
 
 const chainResult = await runOutputFilters(
   [secretsFilter(), piiOutputFilter()],
@@ -177,8 +181,8 @@ For rules with a `validate` function (currently credit-card Luhn validation), a 
 Prevent large tool results from being fed back to the model, which could exhaust context or be used for exfiltration:
 
 ```typescript
-import { createToolGuard } from "ai-tool-guard";
-import { customFilter, secretsFilter } from "ai-tool-guard/guards";
+import { createToolGuard } from "@dortort/ai-tool-guard";
+import { customFilter, secretsFilter } from "@dortort/ai-tool-guard/guards";
 
 const guard = createToolGuard();
 
@@ -206,8 +210,8 @@ const wrappedFileTool = guard.guardTool("readFile", readFileTool, {
 Extend `secretsFilter` with patterns specific to your infrastructure:
 
 ```typescript
-import { secretsFilter } from "ai-tool-guard/guards";
-import type { RedactionRule } from "ai-tool-guard/guards";
+import { secretsFilter } from "@dortort/ai-tool-guard/guards";
+import type { RedactionRule } from "@dortort/ai-tool-guard/guards";
 
 const internalTokenRule: RedactionRule = {
   name: "internal-service-token",
@@ -229,7 +233,7 @@ const filter = secretsFilter([internalTokenRule, dbConnectionStringRule]);
 Use `ctx.userAttributes` to apply different redaction based on who is calling:
 
 ```typescript
-import { customFilter } from "ai-tool-guard/guards";
+import { customFilter } from "@dortort/ai-tool-guard/guards";
 
 const roleBasedPiiFilter = customFilter(
   "role-based-pii",

@@ -1,3 +1,7 @@
+---
+description: Escalate or block tool calls based on session risk score, prior failures, and recent approvals via resolveConversationContext.
+---
+
 # Conversation-Aware Policies
 
 ## Overview
@@ -13,8 +17,8 @@ This enables dynamic policy behavior: restrictions that escalate after repeated 
 Provide a `resolveConversationContext` callback in `createToolGuard`. It is called before every policy evaluation and may return a plain object or a `Promise`:
 
 ```typescript
-import { createToolGuard } from 'ai-tool-guard';
-import type { ConversationContext } from 'ai-tool-guard';
+import { createToolGuard } from '@dortort/ai-tool-guard';
+import type { ConversationContext } from '@dortort/ai-tool-guard';
 
 const guard = createToolGuard({
   rules: [...],
@@ -67,7 +71,7 @@ interface ConversationContext {
 Inside a rule's `condition` function, conversation state is available via `ctx.conversation`:
 
 ```typescript
-import type { PolicyRule } from 'ai-tool-guard';
+import type { PolicyRule } from '@dortort/ai-tool-guard';
 
 const rule: PolicyRule = {
   id: 'escalate-on-failures',
@@ -183,7 +187,7 @@ const guard = createToolGuard({
 Escalate restrictions as failures accumulate, but reset after a cool-down period using `metadata`:
 
 ```typescript
-import { createToolGuard } from 'ai-tool-guard';
+import { createToolGuard } from '@dortort/ai-tool-guard';
 
 const guard = createToolGuard({
   rules: [

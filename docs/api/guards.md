@@ -1,4 +1,8 @@
-# Guards — `ai-tool-guard/guards`
+---
+description: API reference for argument guards, injection detection, output filters, and RateLimiter from @dortort/ai-tool-guard/guards.
+---
+
+# Guards — `@dortort/ai-tool-guard/guards`
 
 The guards module provides four categories of runtime protection: argument-level
 validation, prompt injection detection, output egress filtering, and rate limiting
@@ -18,7 +22,7 @@ import {
   customFilter,
   runOutputFilters,
   RateLimiter,
-} from "ai-tool-guard/guards";
+} from "@dortort/ai-tool-guard/guards";
 ```
 
 ---
