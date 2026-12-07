@@ -5,7 +5,6 @@
  * scanning, and semantic validators for tool arguments.
  */
 
-import type { z } from "zod";
 import type { ArgGuard, PolicyContext, ZodArgGuard } from "../types.js";
 import { passesLuhn } from "../utils/index.js";
 

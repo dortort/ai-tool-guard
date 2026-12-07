@@ -32,11 +32,18 @@ import type { Tracer } from "./otel/tracing.js";
  * We depend on the structural type rather than importing from `ai` directly
  * so the library works across AI SDK versions.
  */
-export interface AiSdkTool<TArgs = Record<string, unknown>, TResult = unknown> {
-  description?: string;
-  parameters: unknown; // Zod schema
-  execute?: (args: TArgs, options: ToolExecuteOptions) => Promise<TResult>;
-  [key: string]: unknown;
+export interface AiSdkTool<
+  TArgs = Record<string, unknown>,
+  TResult = unknown,
+  TOptions = ToolExecuteOptions,
+> {
+  description?: string | ((options: any) => string);
+  parameters?: unknown;
+  inputSchema?: unknown;
+  execute?: (
+    args: TArgs,
+    options: TOptions,
+  ) => PromiseLike<TResult> | TResult | AsyncIterable<TResult>;
 }
 
 export interface ToolExecuteOptions {
@@ -91,22 +98,21 @@ export class ToolGuard {
   /**
    * Wrap a single AI SDK tool with guard enforcement.
    */
-  guardTool<TArgs extends Record<string, unknown>, TResult>(
+  guardTool<TTool extends AiSdkTool<any, any, any>>(
     name: string,
-    tool: AiSdkTool<TArgs, TResult>,
+    tool: TTool,
     config?: ToolGuardConfig,
-  ): AiSdkTool<TArgs, TResult> {
+  ): TTool {
     const guard = this;
     const originalExecute = tool.execute;
 
     if (!originalExecute) {
-      // Tool without execute (e.g., client-side tool). Pass through.
       return tool;
     }
 
     return {
       ...tool,
-      execute: async (args: TArgs, execOptions: ToolExecuteOptions) => {
+      execute: async (args: unknown, execOptions: unknown) => {
         return guard.executeGuarded(
           name,
           args,
@@ -115,7 +121,7 @@ export class ToolGuard {
           config,
         );
       },
-    };
+    } as TTool;
   }
 
   /**
@@ -125,28 +131,31 @@ export class ToolGuard {
    * Returns a flat `{ toolName: guardedTool }` map compatible with
    * `generateText({ tools })`.
    */
-  guardTools<T extends Record<string, ToolWithConfig>>(
+  guardTools<T extends Record<string, ToolWithConfig<any>>>(
     toolMap: T,
-  ): { [K in keyof T]: AiSdkTool } {
-    const result: Record<string, AiSdkTool> = {};
+  ): { [K in keyof T]: T[K]["tool"] } {
+    const result: Record<string, AiSdkTool<any, any, any>> = {};
 
     for (const [name, entry] of Object.entries(toolMap)) {
       const { tool, ...config } = entry;
       result[name] = this.guardTool(name, tool, config);
     }
 
-    return result as { [K in keyof T]: AiSdkTool };
+    return result as { [K in keyof T]: T[K]["tool"] };
   }
 
   // -------------------------------------------------------------------------
   // Core execution pipeline
   // -------------------------------------------------------------------------
 
-  private async executeGuarded<TArgs extends Record<string, unknown>, TResult>(
+  private async executeGuarded<TArgs, TResult, TOptions>(
     toolName: string,
     args: TArgs,
-    execOptions: ToolExecuteOptions,
-    execute: (args: TArgs, options: ToolExecuteOptions) => Promise<TResult>,
+    execOptions: TOptions,
+    execute: (
+      args: TArgs,
+      options: TOptions,
+    ) => PromiseLike<TResult> | TResult | AsyncIterable<TResult>,
     config?: ToolGuardConfig,
   ): Promise<TResult> {
     // 1. Build policy context.
@@ -318,10 +327,9 @@ export class ToolGuard {
     let result: TResult;
     try {
       if (decision.dryRun) {
-        // In dry-run mode, do not execute the tool.
         result = { dryRun: true, toolName, args: finalArgs } as unknown as TResult;
       } else {
-        result = await execute(finalArgs, execOptions);
+        result = (await execute(finalArgs, execOptions)) as TResult;
       }
     } catch (err) {
       execSpan.setStatus({
@@ -375,8 +383,10 @@ export class ToolGuard {
 // ---------------------------------------------------------------------------
 
 /** Config shape for guardTools() input entries. */
-export interface ToolWithConfig extends ToolGuardConfig {
-  tool: AiSdkTool;
+export interface ToolWithConfig<
+  TTool extends AiSdkTool<any, any, any> = AiSdkTool<any, any, any>,
+> extends ToolGuardConfig {
+  tool: TTool;
 }
 
 // ---------------------------------------------------------------------------
