@@ -13,10 +13,14 @@ import { deny } from "@dortort/ai-tool-guard/policy";
 
 interface OpaDecisionResponse {
   result?: {
-    verdict?: DecisionVerdict;
+    verdict?: unknown;
     reason?: string;
     matched_rules?: string[];
   };
+}
+
+function isDecisionVerdict(value: unknown): value is DecisionVerdict {
+  return value === "allow" || value === "deny" || value === "require-approval";
 }
 
 export function createOpaBackend(policyUrl: string): PolicyBackend {
@@ -44,10 +48,10 @@ export function createOpaBackend(policyUrl: string): PolicyBackend {
       const payload = (await response.json()) as OpaDecisionResponse;
       const decision = payload.result;
 
-      if (!decision?.verdict) {
+      if (!isDecisionVerdict(decision?.verdict)) {
         return {
           verdict: "deny",
-          reason: "OPA returned no verdict; failing closed.",
+          reason: "OPA returned an unrecognized or missing verdict; failing closed.",
           matchedRules: ["opa:default-deny"],
         };
       }
