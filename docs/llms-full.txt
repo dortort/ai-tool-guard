@@ -1,0 +1,229 @@
+# @dortort/ai-tool-guard — Full Reference
+
+> Policy enforcement middleware for Vercel AI SDK tool calls — guards, human-in-the-loop approvals, argument validation, prompt-injection detection, output filtering, rate limiting, MCP schema drift detection, and OpenTelemetry tracing.
+
+- Docs: https://ai-tool-guard.readthedocs.io/en/latest/
+- Index: https://ai-tool-guard.readthedocs.io/en/latest/llms.txt
+- Repository: https://github.com/dortort/ai-tool-guard
+- npm: https://www.npmjs.com/package/@dortort/ai-tool-guard
+
+## Installation
+
+```sh
+npm install @dortort/ai-tool-guard ai zod
+```
+
+Optional peer dependency for OpenTelemetry tracing:
+
+```sh
+npm install @opentelemetry/api
+```
+
+ESM-only (`"type": "module"`). Node.js >= 20 recommended.
+
+## Package Entry Points
+
+| Subpath | Exports |
+|---------|---------|
+| `@dortort/ai-tool-guard` | `createToolGuard`, `ToolGuard`, `ToolGuardError`, plus all policy, approval, guard, OTel, MCP, and type exports |
+| `@dortort/ai-tool-guard/policy` | `evaluatePolicy`, `allow`, `deny`, `requireApproval`, `defaultPolicy`, `readOnlyPolicy`, `simulate`, `RecordedToolCall`, `SimulationResult` |
+| `@dortort/ai-tool-guard/approval` | `ApprovalManager`, `ApprovalFlowResult` |
+| `@dortort/ai-tool-guard/guards` | `zodGuard`, `allowlist`, `denylist`, `regexGuard`, `piiGuard`, `evaluateArgGuards`, `checkInjection`, `secretsFilter`, `piiOutputFilter`, `customFilter`, `runOutputFilters`, `RateLimiter` |
+| `@dortort/ai-tool-guard/otel` | `createTracer`, `spanFromDecision`, `startToolExecutionSpan`, `startApprovalSpan`, `ATTR`, `Span`, `Tracer` |
+| `@dortort/ai-tool-guard/mcp` | `computeFingerprint`, `pinFingerprint`, `detectDrift`, `FingerprintStore` |
+
+## Execution Pipeline
+
+Every guarded tool call executes these stages in order:
+
+1. Build `PolicyContext` (`toolName`, `args`, `resolveUserAttributes()`, `resolveConversationContext()`, `dryRun`).
+2. Injection detection (`injectionDetection` — `deny` throws `"injection-detected"`, `downgrade` forces `requireApproval`, `log` records span only).
+3. Argument guards (`config.argGuards` — violations throw `"arg-validation-failed"`).
+4. Policy evaluation (`options.backend` first, then `options.rules` with unidirectional escalation `deny > require-approval > allow`), emitting `ai_tool_guard.policy_eval` span and invoking `onDecision(record)`.
+5. Verdict handling (`config.requireApproval` escalates `"allow"` to `"require-approval"`; `"deny"` throws `"policy-denied"` unless `dryRun`).
+6. Approval flow (`ApprovalManager` creates SHA-256 `payloadHash` token with 5-minute default TTL, awaits `onApprovalRequired(token)`, merges `patchedArgs`; denial throws `"approval-denied"`, missing handler throws `"no-approval-handler"`).
+7. Rate limiting & concurrency (`config.rateLimit ?? defaultRateLimit`, `config.maxConcurrency ?? defaultMaxConcurrency`; `"reject"` throws `"rate-limited"`, `"queue"` waits for a slot).
+8. Tool execution (in `dryRun` returns `{ dryRun: true, toolName, args }`, otherwise calls original `execute(finalArgs, execOptions)` inside `ai_tool_guard.tool_execute` span and releases concurrency slot in `finally`).
+9. Output filtering (`config.outputFilters` run sequentially; `"block"` throws `"output-blocked"`, `"redact"` replaces matched content and records `ai_tool_guard.output_filter` span).
+
+## Core API
+
+### `createToolGuard(options?: GuardOptions): ToolGuard`
+
+```ts
+interface GuardOptions {
+  rules?: PolicyRule[];
+  backend?: PolicyBackend;
+  defaultRiskLevel?: RiskLevel; // "low" | "medium" | "high" | "critical"
+  onApprovalRequired?: ApprovalHandler;
+  injectionDetection?: InjectionDetectorConfig;
+  defaultRateLimit?: RateLimitConfig;
+  defaultMaxConcurrency?: number;
+  otel?: OtelConfig;
+  dryRun?: boolean;
+  onDecision?: (record: DecisionRecord) => void | Promise<void>;
+  resolveUserAttributes?: () => Record<string, unknown> | Promise<Record<string, unknown>>;
+  resolveConversationContext?: () => ConversationContext | Promise<ConversationContext>;
+}
+```
+
+### `guard.guardTool(name, tool, config?)` & `guard.guardTools(toolMap)`
+
+```ts
+interface ToolGuardConfig {
+  riskLevel?: RiskLevel;
+  riskCategories?: RiskCategory[];
+  rateLimit?: RateLimitConfig;
+  maxConcurrency?: number;
+  argGuards?: ArgGuard[];
+  outputFilters?: OutputFilter[];
+  requireApproval?: boolean;
+  mcpFingerprint?: string;
+}
+```
+
+`RiskCategory`: `"data-read" | "data-write" | "data-delete" | "network" | "filesystem" | "authentication" | "payment" | "pii" | "custom"`.
+
+Tools without an `execute` method (e.g. client-side tools) are passed through unchanged.
+
+## Policy Engine & Presets
+
+Rule builders accept `{ tools: string | string[], riskLevels?: RiskLevel[], condition?: (ctx: PolicyContext) => boolean | Promise<boolean>, description?: string, priority?: number }`:
+
+- `allow(opts)`
+- `deny(opts)`
+- `requireApproval(opts)`
+- `defaultPolicy()` — `low` -> `allow`, `medium` -> `require-approval`, `high` / `critical` -> `deny`
+- `readOnlyPolicy(readToolPatterns)` — allows matching globs (priority 10), denies `*` (priority 0)
+
+All matching rules are evaluated in descending priority order and the most restrictive verdict wins (`deny` > `require-approval` > `allow`).
+
+### External Policy Backends (`PolicyBackend`)
+
+```ts
+interface PolicyBackend {
+  name: string;
+  evaluate(ctx: PolicyContext): Promise<PolicyBackendResult>;
+}
+
+interface PolicyBackendResult {
+  verdict: "allow" | "deny" | "require-approval";
+  reason: string;
+  matchedRules: string[];
+  attributes?: Record<string, unknown>;
+}
+```
+
+External backend decisions run first; local `rules` can escalate (`allow` -> `require-approval` -> `deny`) but never relax a backend verdict.
+
+## Approval Flow
+
+```ts
+interface ApprovalToken {
+  id: string;
+  payloadHash: string;
+  toolName: string;
+  originalArgs: Record<string, unknown>;
+  createdAt: string;
+  ttlMs?: number;
+}
+
+interface ApprovalResolution {
+  approved: boolean;
+  patchedArgs?: Record<string, unknown>;
+  approvedBy?: string;
+  reason?: string;
+}
+```
+
+`patchedArgs` is shallow-merged onto `token.originalArgs` before execution.
+
+## Argument Guards (`@dortort/ai-tool-guard/guards`)
+
+- `zodGuard({ field, schema })` — validates a field (supports dot-path or `"*"`) with a Zod schema
+- `allowlist(field, allowed)` — field value must be in `allowed`
+- `denylist(field, denied)` — field value must not be in `denied`
+- `regexGuard(field, pattern, { mustMatch?: boolean, message?: string })` — string regex inclusion/exclusion
+- `piiGuard(field, { allowedTypes?: string[] })` — detects `email`, `ssn`, Luhn-validated `credit-card`, `phone-us`, `ip-address`
+- Custom `ArgGuard`: `{ field: string, validate(value, ctx): string | null | Promise<string | null> }`
+
+## Injection Detection
+
+```ts
+interface InjectionDetectorConfig {
+  threshold?: number; // 0-1, default 0.5
+  action?: "downgrade" | "deny" | "log"; // default "log"
+  detect?: (args: Record<string, unknown>) => number | Promise<number>;
+}
+```
+
+## Output Filtering (`@dortort/ai-tool-guard/guards`)
+
+- `secretsFilter(extraRules?: RedactionRule[])` — redacts AWS keys, GitHub tokens, JWTs, generic API keys, bearer tokens, private keys recursively across strings, arrays, and objects
+- `piiOutputFilter({ allowedTypes?: string[] })` — redacts `email`, `ssn`, `phone`, and Luhn-validated `credit-card`
+- `customFilter(name, async (result, ctx) => ({ verdict: "pass" | "redact" | "block", output, redactedFields? }))`
+
+## Rate Limiting & Concurrency
+
+```ts
+interface RateLimitConfig {
+  maxCalls: number;
+  windowMs: number;
+  strategy?: "reject" | "queue";
+}
+```
+
+## Conversation-Aware Policies
+
+```ts
+interface ConversationContext {
+  sessionId?: string;
+  riskScore?: number;
+  priorFailures?: number;
+  recentApprovals?: string[];
+  metadata?: Record<string, unknown>;
+}
+```
+
+Provide `resolveConversationContext` in `GuardOptions` and inspect `ctx.conversation` inside rule `condition` functions or external `PolicyBackend.evaluate(ctx)`.
+
+## Dry-Run & Trace Simulation (`@dortort/ai-tool-guard/policy`)
+
+```ts
+const result = await simulate(
+  [{ toolName: "deleteUser", args: { id: "123" }, userAttributes: { role: "viewer" } }],
+  { rules: defaultPolicy() },
+  { deleteUser: { riskLevel: "critical" } },
+);
+// result.summary: { total, allowed, denied, requireApproval }
+// result.decisions: DecisionRecord[] (all with dryRun: true)
+// result.blocked: Array<{ toolCall, decision }>
+```
+
+## MCP Schema Drift Detection (`@dortort/ai-tool-guard/mcp`)
+
+- `computeFingerprint(toolName, schema): Promise<string>` — SHA-256 of canonicalized `{ toolName, schema }`
+- `pinFingerprint(toolName, serverId, schema, environment?): Promise<McpToolFingerprint>`
+- `detectDrift(pinnedFingerprints, currentSchemas): Promise<McpDriftResult>` — flags changed schemas and unpinned tools with `remediation` text
+- `FingerprintStore` — in-memory store keyed by `${serverId}:${toolName}` with `set`, `get`, `getAll`, `delete`, `export`, `import`
+
+## OpenTelemetry (`@dortort/ai-tool-guard/otel`)
+
+Spans emitted when `@opentelemetry/api` is installed (no-op otherwise):
+
+- `ai_tool_guard.policy_eval`
+- `ai_tool_guard.tool_execute`
+- `ai_tool_guard.approval_wait`
+- `ai_tool_guard.injection_check`
+- `ai_tool_guard.rate_limit`
+- `ai_tool_guard.output_filter`
+
+Semantic attribute keys are exported via `ATTR`:
+`TOOL_NAME`, `TOOL_RISK_LEVEL`, `TOOL_RISK_CATEGORIES`, `DECISION_VERDICT`, `DECISION_REASON`, `DECISION_MATCHED_RULES`, `DECISION_DRY_RUN`, `APPROVAL_TOKEN_ID`, `APPROVAL_APPROVED`, `APPROVAL_PATCHED`, `INJECTION_SCORE`, `INJECTION_SUSPECTED`, `RATE_LIMIT_ALLOWED`, `OUTPUT_REDACTED`, `OUTPUT_BLOCKED`, `MCP_DRIFT_DETECTED`.
+
+## Error Handling (`ToolGuardError`)
+
+Error codes (`ToolGuardErrorCode`):
+`"policy-denied" | "approval-denied" | "no-approval-handler" | "arg-validation-failed" | "injection-detected" | "rate-limited" | "output-blocked" | "mcp-drift"`.
+
+Properties: `code`, `toolName`, `decision?: DecisionRecord`. When invoked through Vercel AI SDK (`generateText` / `streamText`), unwrap `err.cause` if `err` itself is a `ToolExecutionError`.

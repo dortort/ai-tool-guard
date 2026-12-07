@@ -108,11 +108,14 @@ Policy evaluation at stage 3 runs the configured `PolicyBackend` (if any) and bu
 
 - **Examples**
 
-  Runnable example projects covering common use cases and integration patterns.
+  Runnable example projects covering Vercel AI SDK, MCP tools, external policy backends, and multi-step agent loops.
 
-  [Examples](examples/nextjs-integration.md)
+  [Examples](examples/vercel-ai-sdk-integration.md)
 
 </div>
+
+!!! tip "AI-ready documentation"
+    Coding agents and LLMs can consume the machine-readable documentation index at [`/llms.txt`](https://ai-tool-guard.readthedocs.io/en/latest/llms.txt) or the consolidated single-file reference at [`/llms-full.txt`](https://ai-tool-guard.readthedocs.io/en/latest/llms-full.txt).
 
 ---
 
