@@ -10,13 +10,13 @@
 [![Vercel AI SDK](https://img.shields.io/badge/Vercel_AI_SDK-%E2%89%A54.0-black?logo=vercel&logoColor=white)](https://sdk.vercel.ai)
 [![Docs](https://readthedocs.org/projects/ai-tool-guard/badge/?version=latest)](https://ai-tool-guard.readthedocs.io/)
 
-Policy enforcement middleware for [Vercel AI SDK](https://sdk.vercel.ai) tool calls.
+**Runtime policy enforcement middleware for [Vercel AI SDK](https://sdk.vercel.ai) tool calls and AI agent tool loops.**
 
-Guards, approvals, argument validation, rate limiting, output filtering, prompt-injection detection, MCP drift detection, and OpenTelemetry observability — as a composable middleware layer around your AI SDK tools.
+Enforce declarative policies, external authorization backends (OPA / Cedar / ABAC), human-in-the-loop approvals with argument edits, argument validation, prompt-injection detection, output redaction, sliding-window rate limits, MCP schema drift detection, and OpenTelemetry tracing — as a composable TypeScript middleware layer around your tools.
 
-**[Read the full documentation](https://ai-tool-guard.readthedocs.io/)**
+**[Documentation](https://ai-tool-guard.readthedocs.io/en/latest/)** · **[Integration Examples](./examples/README.md)** · **[llms.txt](https://ai-tool-guard.readthedocs.io/en/latest/llms.txt)** · **[llms-full.txt](https://ai-tool-guard.readthedocs.io/en/latest/llms-full.txt)**
 
-```
+```bash
 npm install @dortort/ai-tool-guard
 ```
 
@@ -90,7 +90,7 @@ const result = await generateText({
 
 Every guarded tool call passes through a 7-stage execution pipeline: injection detection, argument validation, policy evaluation, approval flow, rate limiting, tool execution, and output filtering. Each stage emits an OpenTelemetry span.
 
-See the **[architecture overview](https://ai-tool-guard.readthedocs.io/#architecture)** for the full pipeline diagram.
+See the **[architecture overview](https://ai-tool-guard.readthedocs.io/en/latest/#architecture)** for the full pipeline diagram.
 
 ## API reference
 
@@ -614,14 +614,25 @@ import { detectDrift, FingerprintStore } from "@dortort/ai-tool-guard/mcp";
 
 ## Examples
 
-Full worked examples are available in the [documentation](https://ai-tool-guard.readthedocs.io/):
+Runnable TypeScript examples live in [`examples/`](./examples/README.md), paired with step-by-step guides in the [documentation](https://ai-tool-guard.readthedocs.io/en/latest/):
 
-- **[Next.js Integration](https://ai-tool-guard.readthedocs.io/examples/nextjs-integration/)** — App Router setup with per-tool config, approval flow, and error mapping
-- **[Chatbot Safety](https://ai-tool-guard.readthedocs.io/examples/chatbot-safety/)** — Multi-layered defense for a customer support chatbot (5 risk levels, injection detection, PII redaction)
-- **[Multi-Tenant Policies](https://ai-tool-guard.readthedocs.io/examples/multi-tenant/)** — SaaS platform with plan/role-based access and per-tenant audit logs
-- **[Audit Logging](https://ai-tool-guard.readthedocs.io/examples/audit-logging/)** — Structured audit system with denial alerting and OpenTelemetry correlation
-- **[MCP Drift Detection](https://ai-tool-guard.readthedocs.io/examples/mcp-drift-detection/)** — Schema fingerprinting, drift detection, and environment-scoped pinning
-- **[Simulation & Testing](https://ai-tool-guard.readthedocs.io/examples/simulation-testing/)** — Policy validation with recorded traces and CI/CD integration
+- **[Vercel AI SDK Integration](https://ai-tool-guard.readthedocs.io/en/latest/examples/vercel-ai-sdk-integration/)** ([`examples/vercel-ai-sdk.ts`](./examples/vercel-ai-sdk.ts)) — `generateText` and `streamText` with policy rules, approval tokens, rate limits, output redaction, and OpenTelemetry spans
+- **[Guarding MCP-Backed Tools](https://ai-tool-guard.readthedocs.io/en/latest/examples/mcp-tool-guarding/)** ([`examples/mcp-guarded-tools.ts`](./examples/mcp-guarded-tools.ts)) — SHA-256 schema pinning, `mcp-drift` enforcement, and runtime guards for MCP servers
+- **[External Policy Backends](https://ai-tool-guard.readthedocs.io/en/latest/examples/external-policy-backends/)** ([`examples/external-policy-backends.ts`](./examples/external-policy-backends.ts)) — OPA/Rego, AWS Cedar, and custom ABAC adapters with fail-closed wrapping
+- **[Agent Loop Guardrails](https://ai-tool-guard.readthedocs.io/en/latest/examples/agent-loop-guardrails/)** ([`examples/agent-loop-guardrails.ts`](./examples/agent-loop-guardrails.ts)) — Multi-step agent and coding-loop protection using conversation-aware policies and `simulate()` trace checks
+- **[Next.js Integration](https://ai-tool-guard.readthedocs.io/en/latest/examples/nextjs-integration/)** — App Router setup with per-tool config, approval flow, and error mapping
+- **[Chatbot Safety](https://ai-tool-guard.readthedocs.io/en/latest/examples/chatbot-safety/)** — Multi-layered defense for a customer support chatbot (risk levels, injection detection, PII redaction)
+- **[Multi-Tenant Policies](https://ai-tool-guard.readthedocs.io/en/latest/examples/multi-tenant/)** — SaaS platform with plan/role-based access and per-tenant audit logs
+- **[Audit Logging](https://ai-tool-guard.readthedocs.io/en/latest/examples/audit-logging/)** — Structured audit system with denial alerting and OpenTelemetry correlation
+- **[MCP Drift Detection](https://ai-tool-guard.readthedocs.io/en/latest/examples/mcp-drift-detection/)** — Schema fingerprinting, drift detection, and environment-scoped pinning
+- **[Simulation & Testing](https://ai-tool-guard.readthedocs.io/en/latest/examples/simulation-testing/)** — Policy validation with recorded traces and CI/CD integration
+
+## AI-ready documentation
+
+For LLM coding assistants and autonomous agents, the full documentation index is published in [`llmstxt.org`](https://llmstxt.org) format:
+
+- **[`/llms.txt`](https://ai-tool-guard.readthedocs.io/en/latest/llms.txt)** — Structured index of all guides, API pages, and examples
+- **[`/llms-full.txt`](https://ai-tool-guard.readthedocs.io/en/latest/llms-full.txt)** — Consolidated single-file API and pipeline reference
 
 ## License
 
