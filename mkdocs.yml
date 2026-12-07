@@ -1,10 +1,20 @@
 site_name: ai-tool-guard
-site_url: https://ai-tool-guard.readthedocs.io
-site_description: Policy enforcement middleware for Vercel AI SDK tool calls
+site_url: https://ai-tool-guard.readthedocs.io/en/latest/
+site_description: Policy enforcement middleware for Vercel AI SDK tool calls — guards, human-in-the-loop approvals, argument validation, rate limiting, output filtering, MCP drift detection, and OpenTelemetry tracing.
 site_author: Francis Eytan Dortort
+copyright: Copyright &copy; Francis Eytan Dortort
 repo_url: https://github.com/dortort/ai-tool-guard
 repo_name: dortort/ai-tool-guard
 edit_uri: edit/main/docs/
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/dortort/ai-tool-guard
+      name: GitHub repository
+    - icon: fontawesome/brands/npm
+      link: https://www.npmjs.com/package/@dortort/ai-tool-guard
+      name: npm package
 
 extra_css:
   - stylesheets/extra.css
