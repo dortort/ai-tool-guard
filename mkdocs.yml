@@ -96,6 +96,10 @@ nav:
     - MCP: api/mcp.md
     - Types: api/types.md
   - Examples:
+    - Vercel AI SDK Integration: examples/vercel-ai-sdk-integration.md
+    - Guarding MCP-Backed Tools: examples/mcp-tool-guarding.md
+    - External Policy Backends: examples/external-policy-backends.md
+    - Agent Loop Guardrails: examples/agent-loop-guardrails.md
     - Next.js Integration: examples/nextjs-integration.md
     - Chatbot Safety: examples/chatbot-safety.md
     - Multi-Tenant Policies: examples/multi-tenant.md
