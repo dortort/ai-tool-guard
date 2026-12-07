@@ -34,6 +34,30 @@ describe("zodGuard", () => {
     expect(result.violations).toHaveLength(1);
     expect(result.violations[0]!.field).toBe("email");
   });
+
+  it("supports Zod v4 top-level format and object schemas", async () => {
+    const emailGuard = zodGuard({
+      field: "email",
+      schema: z.email(),
+    });
+    const objectGuard = zodGuard({
+      field: "payload",
+      schema: z.object({ count: z.number().int().positive() }),
+    });
+
+    const passResult = await evaluateArgGuards(
+      [emailGuard, objectGuard],
+      ctx({ email: "user@example.com", payload: { count: 3 } }),
+    );
+    expect(passResult.passed).toBe(true);
+
+    const failResult = await evaluateArgGuards(
+      [emailGuard, objectGuard],
+      ctx({ email: "invalid", payload: { count: -1 } }),
+    );
+    expect(failResult.passed).toBe(false);
+    expect(failResult.violations).toHaveLength(2);
+  });
 });
 
 describe("allowlist", () => {

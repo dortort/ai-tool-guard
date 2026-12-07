@@ -218,4 +218,34 @@ describe("guardTools", () => {
     const resultA = await tools.toolA.execute!({} as never, { toolCallId: "tc-1" });
     expect(resultA).toBe("a");
   });
+
+  it("supports AI SDK v5-v7 inputSchema tool shapes and preserves tool properties", async () => {
+    const guard = createToolGuard();
+    const v7Tool = {
+      description: "v7 tool",
+      inputSchema: { type: "object" },
+      execute: async (args: { city: string }, _opts: { toolCallId: string; messages: unknown[]; context: Record<string, never> }) =>
+        `Sunny in ${args.city}`,
+    };
+
+    const guarded = guard.guardTool("weather", v7Tool);
+    expect(guarded.inputSchema).toEqual({ type: "object" });
+
+    const result = await guarded.execute(
+      { city: "Paris" },
+      { toolCallId: "tc-1", messages: [], context: {} },
+    );
+    expect(result).toBe("Sunny in Paris");
+
+    const tools = guard.guardTools({
+      weather: { tool: v7Tool, riskLevel: "low" },
+    });
+    expect(tools.weather.inputSchema).toEqual({ type: "object" });
+    expect(
+      await tools.weather.execute(
+        { city: "Tokyo" },
+        { toolCallId: "tc-2", messages: [], context: {} },
+      ),
+    ).toBe("Sunny in Tokyo");
+  });
 });
