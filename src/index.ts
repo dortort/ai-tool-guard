@@ -8,6 +8,7 @@
 export { createToolGuard, ToolGuard, ToolGuardError } from "./guard.js";
 export type {
   AiSdkTool,
+  GuardedTool,
   ToolExecuteOptions,
   ToolWithConfig,
   ToolGuardErrorCode,
