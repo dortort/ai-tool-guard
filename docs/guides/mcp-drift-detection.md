@@ -1,3 +1,7 @@
+---
+description: Fingerprint MCP server tool schemas with SHA-256 and detect unexpected schema drift across environments.
+---
+
 # MCP Drift Detection
 
 ## Overview
@@ -17,7 +21,7 @@ import {
   pinFingerprint,
   detectDrift,
   FingerprintStore,
-} from 'ai-tool-guard/mcp';
+} from '@dortort/ai-tool-guard/mcp';
 
 // 1. Pin schemas when you first approve them.
 const store = new FingerprintStore();
@@ -70,7 +74,7 @@ const tools = guard.guardTools({
 Computes a SHA-256 fingerprint for a tool schema. The schema is canonicalized (object keys sorted recursively) before hashing, so fingerprints are stable regardless of key insertion order.
 
 ```typescript
-import { computeFingerprint } from 'ai-tool-guard/mcp';
+import { computeFingerprint } from '@dortort/ai-tool-guard/mcp';
 
 const hash = await computeFingerprint('readFile', {
   type: 'object',
@@ -89,7 +93,7 @@ The input to the hash function is `JSON.stringify({ toolName, schema })` with ca
 Creates a `McpToolFingerprint` record capturing the current schema hash, the time of pinning, and an optional environment tag.
 
 ```typescript
-import { pinFingerprint } from 'ai-tool-guard/mcp';
+import { pinFingerprint } from '@dortort/ai-tool-guard/mcp';
 
 const fp: McpToolFingerprint = await pinFingerprint(
   'queryDatabase',
@@ -181,7 +185,7 @@ The `remediation` string is ready to log or display to a developer. It identifie
 `FingerprintStore` is an in-memory reference implementation for managing pinned fingerprints. For production deployments, use `export()` and `import()` to persist to a file, database, or secret store.
 
 ```typescript
-import { FingerprintStore } from 'ai-tool-guard/mcp';
+import { FingerprintStore } from '@dortort/ai-tool-guard/mcp';
 
 const store = new FingerprintStore();
 ```
@@ -226,7 +230,7 @@ Run drift detection as a pre-deployment check. Fail the pipeline if any tool sch
 ```typescript
 // scripts/check-mcp-drift.ts
 import fs from 'node:fs';
-import { FingerprintStore, detectDrift } from 'ai-tool-guard/mcp';
+import { FingerprintStore, detectDrift } from '@dortort/ai-tool-guard/mcp';
 import { fetchToolSchemas } from './mcp-client.js';
 
 const store = new FingerprintStore();
@@ -254,8 +258,8 @@ console.log('All MCP tool schemas match pinned fingerprints.');
 Check for drift at agent startup, before any tool calls are made, and block execution if drift is found:
 
 ```typescript
-import { createToolGuard } from 'ai-tool-guard';
-import { FingerprintStore, detectDrift } from 'ai-tool-guard/mcp';
+import { createToolGuard } from '@dortort/ai-tool-guard';
+import { FingerprintStore, detectDrift } from '@dortort/ai-tool-guard/mcp';
 import { fetchToolSchemas } from './mcp-client.js';
 
 async function createGuardedAgent() {
@@ -281,7 +285,7 @@ async function createGuardedAgent() {
 Pin the same tool separately for `production` and `staging` environments, which may expose different schema versions:
 
 ```typescript
-import { pinFingerprint, FingerprintStore } from 'ai-tool-guard/mcp';
+import { pinFingerprint, FingerprintStore } from '@dortort/ai-tool-guard/mcp';
 
 const store = new FingerprintStore();
 

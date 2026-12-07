@@ -1,3 +1,7 @@
+---
+description: Test policy changes safely with dry-run mode and offline trace simulation using simulate().
+---
+
 # Simulation and Dry-Run
 
 ## Overview
@@ -18,7 +22,7 @@ These features are designed for policy testing before deployment, regression tes
 Set `dryRun: true` on `createToolGuard`. All tools wrapped by this guard will return `{ dryRun: true, toolName, args }` instead of executing.
 
 ```typescript
-import { createToolGuard } from 'ai-tool-guard';
+import { createToolGuard } from '@dortort/ai-tool-guard';
 
 const guard = createToolGuard({
   rules: [...],
@@ -41,8 +45,8 @@ Policy evaluation still runs in dry-run mode. `DecisionRecord`s are produced and
 Use `simulate()` to evaluate a recorded trace against a policy without any live tool calls:
 
 ```typescript
-import { simulate } from 'ai-tool-guard/policy';
-import type { RecordedToolCall } from 'ai-tool-guard/policy';
+import { simulate } from '@dortort/ai-tool-guard/policy';
+import type { RecordedToolCall } from '@dortort/ai-tool-guard/policy';
 
 const trace: RecordedToolCall[] = [
   { toolName: 'readFile', args: { path: '/etc/passwd' } },
@@ -150,7 +154,7 @@ All evaluations run with `dryRun: true` internally. The `options.dryRun` flag do
 Write a simulation test that asserts expected verdicts for known tool call patterns:
 
 ```typescript
-import { simulate } from 'ai-tool-guard/policy';
+import { simulate } from '@dortort/ai-tool-guard/policy';
 import { productionPolicyOptions } from './policy-config.js';
 
 const result = await simulate(
@@ -175,7 +179,7 @@ console.assert(selectDecision.verdict === 'allow');
 Run the same trace through two different policy configurations and compare their outputs:
 
 ```typescript
-import { simulate } from 'ai-tool-guard/policy';
+import { simulate } from '@dortort/ai-tool-guard/policy';
 
 const [resultA, resultB] = await Promise.all([
   simulate(productionTrace, policyConfigV1),
@@ -195,8 +199,8 @@ console.log(`Delta: ${v2Denials - v1Denials} (${v2Denials > v1Denials ? 'stricte
 Replay a recorded production trace to understand which calls would have been blocked by a new policy:
 
 ```typescript
-import { simulate } from 'ai-tool-guard/policy';
-import type { RecordedToolCall } from 'ai-tool-guard/policy';
+import { simulate } from '@dortort/ai-tool-guard/policy';
+import type { RecordedToolCall } from '@dortort/ai-tool-guard/policy';
 
 // Load trace from audit log (e.g., written by onDecision callback).
 const auditLog = JSON.parse(fs.readFileSync('audit.json', 'utf-8'));

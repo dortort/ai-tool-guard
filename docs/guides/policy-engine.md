@@ -1,3 +1,7 @@
+---
+description: Configure declarative policy rules with glob patterns, risk levels, priorities, and async conditions in @dortort/ai-tool-guard.
+---
+
 # Policy Engine
 
 The policy engine is the core decision-making component of `ai-tool-guard`. It evaluates every tool call against a set of rules and an optional external backend, producing a `DecisionRecord` that explains why a call was allowed, denied, or sent for approval.
@@ -19,7 +23,7 @@ The default verdict when no rule matches is `"allow"`.
 Pass an array of `PolicyRule` objects (or use a preset such as `defaultPolicy()`) when creating your guard:
 
 ```ts
-import { createToolGuard, defaultPolicy } from "ai-tool-guard";
+import { createToolGuard, defaultPolicy } from "@dortort/ai-tool-guard";
 
 const guard = createToolGuard({
   rules: defaultPolicy(),
@@ -32,8 +36,8 @@ const guard = createToolGuard({
 Rules can also be written by hand:
 
 ```ts
-import { createToolGuard } from "ai-tool-guard";
-import type { PolicyRule } from "ai-tool-guard";
+import { createToolGuard } from "@dortort/ai-tool-guard";
+import type { PolicyRule } from "@dortort/ai-tool-guard";
 
 const rules: PolicyRule[] = [
   {
@@ -127,8 +131,8 @@ A high-priority `allow` rule does **not** suppress a lower-priority `deny` rule 
 Use `userAttributes` combined with a `condition` predicate to restrict tools based on the caller's role:
 
 ```ts
-import { createToolGuard } from "ai-tool-guard";
-import type { PolicyRule } from "ai-tool-guard";
+import { createToolGuard } from "@dortort/ai-tool-guard";
+import type { PolicyRule } from "@dortort/ai-tool-guard";
 
 const rules: PolicyRule[] = [
   {
@@ -168,7 +172,7 @@ const guard = createToolGuard({
 Async conditions let you query external data sources, including time-sensitive business logic:
 
 ```ts
-import type { PolicyRule } from "ai-tool-guard";
+import type { PolicyRule } from "@dortort/ai-tool-guard";
 
 const businessHoursOnly: PolicyRule = {
   id: "business-hours-only",
@@ -189,7 +193,7 @@ const businessHoursOnly: PolicyRule = {
 Rules can inspect the conversation context to tighten policy after repeated failures in a session:
 
 ```ts
-import type { PolicyRule } from "ai-tool-guard";
+import type { PolicyRule } from "@dortort/ai-tool-guard";
 
 const escalateAfterFailures: PolicyRule = {
   id: "escalate-on-repeated-failures",

@@ -1,3 +1,7 @@
+---
+description: Use defaultPolicy(), readOnlyPolicy(), and allow/deny/requireApproval builders to compose tool guardrails quickly.
+---
+
 # Preset Policies
 
 `ai-tool-guard` ships two preset policy functions and three builder functions that cover the most common access control patterns. Presets produce a `PolicyRule[]` array compatible with the `rules` option of `createToolGuard()` and can be composed freely.
@@ -26,7 +30,7 @@ Returns three rules that map each risk tier to a sensible default verdict:
 | `critical` | `deny` |
 
 ```ts
-import { createToolGuard, defaultPolicy } from "ai-tool-guard";
+import { createToolGuard, defaultPolicy } from "@dortort/ai-tool-guard";
 
 const guard = createToolGuard({
   rules: defaultPolicy(),
@@ -44,7 +48,7 @@ All three rules use `priority: 0` and `toolPatterns: ["*"]`, so they act as a gl
 Allows the tools whose names match any of the supplied glob patterns and denies every other tool call. Useful for read-only agents that must never write or delete data.
 
 ```ts
-import { createToolGuard, readOnlyPolicy } from "ai-tool-guard";
+import { createToolGuard, readOnlyPolicy } from "@dortort/ai-tool-guard";
 
 const guard = createToolGuard({
   rules: readOnlyPolicy(["read*", "get*", "list*", "search*", "db.query"]),
@@ -81,8 +85,8 @@ Each builder auto-generates a stable `id` with a prefix indicating the verdict (
 Compose builders to produce role-specific policy bundles and select the right one at runtime:
 
 ```ts
-import { allow, deny, requireApproval } from "ai-tool-guard";
-import type { PolicyRule } from "ai-tool-guard";
+import { allow, deny, requireApproval } from "@dortort/ai-tool-guard";
+import type { PolicyRule } from "@dortort/ai-tool-guard";
 
 function adminPolicy(): PolicyRule[] {
   return [
@@ -134,8 +138,8 @@ const guard = createToolGuard({ rules });
 Different environments often need different guard postures. Use environment variables to select a policy bundle:
 
 ```ts
-import { defaultPolicy, allow, deny, requireApproval } from "ai-tool-guard";
-import type { PolicyRule } from "ai-tool-guard";
+import { defaultPolicy, allow, deny, requireApproval } from "@dortort/ai-tool-guard";
+import type { PolicyRule } from "@dortort/ai-tool-guard";
 
 function policyForEnvironment(env: string): PolicyRule[] {
   if (env === "production") {
@@ -173,7 +177,7 @@ const guard = createToolGuard({
 Add custom rules on top of the baseline by spreading the preset and appending higher-priority overrides:
 
 ```ts
-import { defaultPolicy, deny, requireApproval } from "ai-tool-guard";
+import { defaultPolicy, deny, requireApproval } from "@dortort/ai-tool-guard";
 
 const rules = [
   // Override: always deny file-system tools, regardless of risk level.

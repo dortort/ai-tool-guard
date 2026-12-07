@@ -1,3 +1,7 @@
+---
+description: Protect tools from runaway loops with sliding-window rate limits, concurrency caps, and reject or queue backpressure.
+---
+
 # Rate Limiting
 
 Rate limiting and concurrency control protect your tools from runaway invocation loops, expensive API hammering, and resource exhaustion. ai-tool-guard provides a sliding-window rate limiter and a concurrency cap that can be configured globally with per-tool overrides.
@@ -13,7 +17,7 @@ When a limit is exceeded, the behaviour depends on the configured strategy: eith
 Set global defaults on `GuardOptions` and override per tool as needed:
 
 ```typescript
-import { createToolGuard } from "ai-tool-guard";
+import { createToolGuard } from "@dortort/ai-tool-guard";
 
 const guard = createToolGuard({
   rules: [{ id: "allow-all", toolPatterns: ["*"], verdict: "allow" }],
@@ -83,7 +87,7 @@ The `RateLimiter` class is used internally by the guard engine. It is also expor
 Attempt to claim a slot for the given tool:
 
 ```typescript
-import { RateLimiter } from "ai-tool-guard/guards";
+import { RateLimiter } from "@dortort/ai-tool-guard/guards";
 
 const limiter = new RateLimiter();
 
@@ -152,7 +156,7 @@ limiter.reset();
 Cap calls to a third-party API that bills per request, and queue excess calls rather than dropping them:
 
 ```typescript
-import { createToolGuard } from "ai-tool-guard";
+import { createToolGuard } from "@dortort/ai-tool-guard";
 
 const guard = createToolGuard();
 
@@ -174,7 +178,7 @@ With this configuration, calls beyond the 100/min window wait in the queue. As c
 AI agents can enter feedback loops where a tool result causes the model to call the same tool repeatedly. A tight rate limit on high-risk tools breaks these loops before they cause damage:
 
 ```typescript
-import { createToolGuard } from "ai-tool-guard";
+import { createToolGuard } from "@dortort/ai-tool-guard";
 
 const guard = createToolGuard({
   rules: [
@@ -221,7 +225,7 @@ try {
 Use `getState` to expose rate limit metrics to your monitoring system:
 
 ```typescript
-import { RateLimiter } from "ai-tool-guard/guards";
+import { RateLimiter } from "@dortort/ai-tool-guard/guards";
 
 // Access the internal limiter (if you hold a reference to it).
 setInterval(() => {

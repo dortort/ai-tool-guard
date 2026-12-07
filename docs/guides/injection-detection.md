@@ -1,3 +1,7 @@
+---
+description: Detect prompt injection attempts in tool arguments using built-in heuristics or custom LLM-as-judge detectors.
+---
+
 # Injection Detection
 
 Prompt injection is the primary attack vector against AI agents: an adversary embeds instructions in data that the model reads and the agent then passes as arguments to tools. ai-tool-guard runs an injection check at the tool boundary — before arg validation and before policy evaluation — so that suspicious calls can be blocked or escalated regardless of which policy rules would otherwise apply.
@@ -7,7 +11,7 @@ Prompt injection is the primary attack vector against AI agents: an adversary em
 The injection check runs first in the evaluation pipeline. It scores the tool arguments for adversarial patterns and, depending on configuration, either blocks the call outright, downgrades it to require human approval, or logs it and proceeds. The check is optional and opt-in: configure `injectionDetection` on `GuardOptions` to enable it.
 
 ```typescript
-import { createToolGuard } from "ai-tool-guard";
+import { createToolGuard } from "@dortort/ai-tool-guard";
 
 const guard = createToolGuard({
   rules: [{ id: "allow-low", toolPatterns: ["*"], verdict: "allow" }],
@@ -23,7 +27,7 @@ const guard = createToolGuard({
 Pass an `InjectionDetectorConfig` as `injectionDetection` in `GuardOptions`. The check applies to every tool call managed by that guard instance.
 
 ```typescript
-import { createToolGuard } from "ai-tool-guard";
+import { createToolGuard } from "@dortort/ai-tool-guard";
 
 const guard = createToolGuard({
   rules: [/* ... */],
@@ -95,7 +99,7 @@ The final score is clamped to `[0, 1]`.
 Replace the built-in heuristic with your own scoring function — including an LLM-as-judge approach — by providing `detect`:
 
 ```typescript
-import { createToolGuard } from "ai-tool-guard";
+import { createToolGuard } from "@dortort/ai-tool-guard";
 
 const guard = createToolGuard({
   injectionDetection: {
@@ -148,7 +152,7 @@ This ordering means an injection-flagged call never reaches policy evaluation or
 For tools that accept user-controlled input directly, use a low threshold and the `deny` action:
 
 ```typescript
-import { createToolGuard } from "ai-tool-guard";
+import { createToolGuard } from "@dortort/ai-tool-guard";
 
 const guard = createToolGuard({
   rules: [{ id: "default-allow", toolPatterns: ["*"], verdict: "allow" }],
@@ -186,7 +190,7 @@ const guard = createToolGuard({
 For high-risk tools, route suspected injections to a human approver rather than blocking outright:
 
 ```typescript
-import { createToolGuard } from "ai-tool-guard";
+import { createToolGuard } from "@dortort/ai-tool-guard";
 
 const guard = createToolGuard({
   injectionDetection: {

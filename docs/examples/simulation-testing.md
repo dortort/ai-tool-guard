@@ -1,3 +1,7 @@
+---
+description: Testing policy updates against recorded tool-call traces in CI/CD using simulate().
+---
+
 # Simulation & Testing
 
 This example shows how to use the `simulate` function to validate policy rules against recorded tool call traces without executing any tools. This is useful for CI/CD pipelines, policy change review, and debugging unexpected denials.
@@ -15,7 +19,7 @@ You maintain a set of policy rules for an AI assistant. Before deploying a polic
 A `RecordedToolCall` captures the tool name, arguments, and optional user attributes. You can build these from production logs, test fixtures, or manual definitions.
 
 ```ts title="lib/traces.ts"
-import type { RecordedToolCall } from "ai-tool-guard/policy";
+import type { RecordedToolCall } from "@dortort/ai-tool-guard/policy";
 
 // A representative trace of tool calls from a typical user session.
 export const sessionTrace: RecordedToolCall[] = [
@@ -51,8 +55,8 @@ export const sessionTrace: RecordedToolCall[] = [
 Pass the trace and your policy rules to `simulate`. No tools are executed -- the function evaluates each call through the policy engine in dry-run mode and returns a structured result.
 
 ```ts title="scripts/simulate-policy.ts"
-import { simulate } from "ai-tool-guard/policy";
-import { allow, deny, requireApproval } from "ai-tool-guard/policy";
+import { simulate } from "@dortort/ai-tool-guard/policy";
+import { allow, deny, requireApproval } from "@dortort/ai-tool-guard/policy";
 import { sessionTrace } from "../lib/traces";
 
 const result = await simulate(sessionTrace, {
@@ -156,8 +160,8 @@ Blocked calls:
 Pass `toolConfigs` to assign risk levels and categories to specific tools. The simulation uses these when evaluating risk-level-scoped rules.
 
 ```ts title="scripts/simulate-with-configs.ts"
-import { simulate, defaultPolicy } from "ai-tool-guard/policy";
-import type { ToolGuardConfig } from "ai-tool-guard";
+import { simulate, defaultPolicy } from "@dortort/ai-tool-guard/policy";
+import type { ToolGuardConfig } from "@dortort/ai-tool-guard";
 
 const toolConfigs: Record<string, ToolGuardConfig> = {
   searchProducts: { riskLevel: "low", riskCategories: ["data-read"] },
@@ -193,7 +197,7 @@ console.log(result.summary);
 Run simulations as part of your CI pipeline to catch policy regressions before deployment.
 
 ```ts title="scripts/ci-policy-check.ts"
-import { simulate, allow, deny } from "ai-tool-guard/policy";
+import { simulate, allow, deny } from "@dortort/ai-tool-guard/policy";
 
 // Load traces from a fixture file or production log export.
 const traces = [

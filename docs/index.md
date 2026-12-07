@@ -1,3 +1,7 @@
+---
+description: Policy enforcement middleware for Vercel AI SDK tool calls — guards, human-in-the-loop approvals, argument validation, rate limiting, output filtering, MCP drift detection, and OpenTelemetry tracing.
+---
+
 # ai-tool-guard
 
 **Policy enforcement middleware for Vercel AI SDK tool calls.**
@@ -5,17 +9,17 @@
 Intercept, validate, approve, and audit every tool invocation your AI agents make — before they execute.
 
 ```sh
-npm install ai-tool-guard
+npm install @dortort/ai-tool-guard
 ```
 
 ---
 
 ## Why ai-tool-guard?
 
-- **Prevent dangerous AI tool calls.** Define declarative policies that block, require approval, or silently allow tool invocations based on arguments, caller context, or external signals — before any side effect occurs.
+- **Prevent dangerous AI tool calls.** Define declarative policies that deny, require approval, or allow tool invocations based on arguments, caller context, or external signals — before any side effect occurs.
 - **Human-in-the-loop approval.** Route sensitive operations to a human reviewer (or a secondary AI) and resume execution only when explicitly approved, with support for approve-with-edits so reviewers can correct arguments mid-flight.
-- **Comprehensive audit trail.** Every decision — allow, block, approve, edit — is recorded as a structured `DecisionRecord` with full argument snapshots, policy match details, timestamps, and optional OpenTelemetry spans.
-- **Zero-config sensible defaults.** Drop `guardTool` around any existing Vercel AI SDK tool and get injection detection, basic argument validation, and decision logging with no additional configuration required.
+- **Comprehensive audit trail.** Every policy decision — `allow`, `deny`, or `require-approval` — is recorded as a structured `DecisionRecord` with matched rules, risk metadata, attributes, evaluation latency, timestamps, and optional OpenTelemetry spans.
+- **Composable runtime controls.** Wrap any Vercel AI SDK tool with `guardTool` or `guardTools` and opt into policy rules, argument validation, prompt-injection detection, rate limiting, output filtering, and OpenTelemetry tracing.
 
 ---
 
@@ -59,10 +63,10 @@ The execution pipeline wraps each tool call in a series of composable stages:
                │                                 │
                │  1. Injection detection         │◄── OTel span
                │  2. Argument validation         │◄── OTel span
-               │  3. Policy evaluation           │◄── PolicyBackend
+               │  3. Policy evaluation           │◄── PolicyBackend / PolicyRule[]
                │     ├─ allow                    │
-               │     ├─ block ─────────────────► │ DecisionRecord
-               │     └─ require-approval ──────► │ ApprovalRequest
+               │     ├─ deny ──────────────────► │ ToolGuardError ("policy-denied")
+               │     └─ require-approval ──────► │ ApprovalToken
                │  4. Approval flow               │◄── OTel span
                │     └─ approve / edit / deny    │
                │  5. Rate limit check            │◄── OTel span
@@ -76,7 +80,7 @@ The execution pipeline wraps each tool call in a series of composable stages:
                     └───────────────────────┘
 ```
 
-Every stage emits an OpenTelemetry span. Policy decisions at stage 3 are dispatched to the configured `PolicyBackend`, which can be an in-process rule set, an external HTTP service, or a custom implementation.
+Policy evaluation at stage 3 runs the configured `PolicyBackend` (if any) and built-in `PolicyRule[]` rules with unidirectional escalation (`deny` > `require-approval` > `allow`), emitting a `DecisionRecord` and OpenTelemetry spans along the way.
 
 ---
 
@@ -115,14 +119,14 @@ Every stage emits an OpenTelemetry span. Policy decisions at stage 3 are dispatc
 ## Installation
 
 ```sh
-npm install ai-tool-guard
+npm install @dortort/ai-tool-guard
 ```
 
 !!! note "Peer dependencies"
     `ai-tool-guard` requires the [Vercel AI SDK](https://sdk.vercel.ai/) (`ai`) as a peer dependency. Install it alongside if you have not already:
 
     ```sh
-    npm install ai-tool-guard ai
+    npm install @dortort/ai-tool-guard ai
     ```
 
     TypeScript 5.0 or later is recommended. The package ships with full type declarations and targets ESM (`"type": "module"`).

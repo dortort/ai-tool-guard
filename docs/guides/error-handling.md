@@ -1,3 +1,7 @@
+---
+description: Catch and handle ToolGuardError and its machine-readable error codes across Vercel AI SDK tool executions.
+---
+
 # Error Handling
 
 ## Overview
@@ -13,7 +17,7 @@ When ai-tool-guard blocks a tool call — whether due to a policy denial, a fail
 Wrap tool calls in a `try/catch` block and check `instanceof ToolGuardError` to distinguish guard errors from other exceptions:
 
 ```typescript
-import { ToolGuardError } from 'ai-tool-guard';
+import { ToolGuardError } from '@dortort/ai-tool-guard';
 
 try {
   const result = await guardedTools.deleteRecord.execute(args, execOptions);
@@ -83,7 +87,7 @@ type ToolGuardErrorCode =
 For `policy-denied` and `approval-denied` errors, `err.decision` contains the complete `DecisionRecord`. This includes the matched rule IDs, risk level, risk categories, and evaluation duration:
 
 ```typescript
-import { ToolGuardError } from 'ai-tool-guard';
+import { ToolGuardError } from '@dortort/ai-tool-guard';
 
 try {
   await guardedTools.sendEmail.execute(args, execOptions);
@@ -108,7 +112,7 @@ For all other error codes, `err.decision` is `undefined`.
 Use a `switch` statement on `err.code` to handle each error type distinctly:
 
 ```typescript
-import { ToolGuardError } from 'ai-tool-guard';
+import { ToolGuardError } from '@dortort/ai-tool-guard';
 
 async function runToolSafely(name: string, args: unknown) {
   try {
@@ -175,7 +179,7 @@ async function runToolSafely(name: string, args: unknown) {
 Send blocked calls to your monitoring platform for alerting and trend analysis:
 
 ```typescript
-import { createToolGuard, ToolGuardError } from 'ai-tool-guard';
+import { createToolGuard, ToolGuardError } from '@dortort/ai-tool-guard';
 import { metrics } from './monitoring.js';
 
 const guard = createToolGuard({
@@ -213,7 +217,7 @@ try {
 Fall back to a safe alternative when the primary tool is blocked:
 
 ```typescript
-import { ToolGuardError } from 'ai-tool-guard';
+import { ToolGuardError } from '@dortort/ai-tool-guard';
 
 async function readUserData(userId: string) {
   try {
@@ -234,7 +238,7 @@ async function readUserData(userId: string) {
 Translate guard errors into user-facing messages keyed on error code, keeping internal details out of the AI response:
 
 ```typescript
-import { ToolGuardError } from 'ai-tool-guard';
+import { ToolGuardError } from '@dortort/ai-tool-guard';
 
 const userMessages: Record<string, string> = {
   'policy-denied': 'I am not permitted to perform that action.',

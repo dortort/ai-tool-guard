@@ -1,3 +1,7 @@
+---
+description: Multi-tenant SaaS tool authorization using resolveUserAttributes, plan tiers, roles, and per-tenant audit logs.
+---
+
 # Multi-Tenant Policies
 
 This example models a SaaS platform where different tenants receive different tool access depending on their subscription plan and the user's role within that tenant. The guard is instantiated per-request, and `resolveUserAttributes` returns a full tenant context that policy rules can inspect.
@@ -55,7 +59,7 @@ import {
   requireApproval,
   type DecisionRecord,
   type PolicyContext,
-} from "ai-tool-guard";
+} from "@dortort/ai-tool-guard";
 import { type TenantContext } from "./tenant";
 
 // ---------------------------------------------------------------------------
@@ -232,7 +236,7 @@ export function createTenantGuard(tenant: TenantContext) {
 ```ts title="lib/tenant-tools.ts"
 import { tool } from "ai";
 import { z } from "zod";
-import { zodGuard, secretsFilter, piiOutputFilter } from "ai-tool-guard";
+import { zodGuard, secretsFilter, piiOutputFilter } from "@dortort/ai-tool-guard";
 import { createTenantGuard } from "./tenant-guard";
 import { type TenantContext } from "./tenant";
 
@@ -399,7 +403,7 @@ export function buildTenantTools(tenant: TenantContext) {
 ```ts title="app/api/chat/route.ts"
 import { streamText } from "ai";
 import { openai } from "@ai-sdk/openai";
-import { ToolGuardError } from "ai-tool-guard";
+import { ToolGuardError } from "@dortort/ai-tool-guard";
 import { resolveTenantContext } from "@/lib/tenant";
 import { buildTenantTools } from "@/lib/tenant-tools";
 

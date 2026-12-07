@@ -1,4 +1,8 @@
-# Approval — `ai-tool-guard/approval`
+---
+description: API reference for ApprovalManager and approval flow types from @dortort/ai-tool-guard/approval.
+---
+
+# Approval — `@dortort/ai-tool-guard/approval`
 
 The approval module manages the lifecycle of human-in-the-loop approval requests.
 It creates correlation tokens, enforces TTL expiry, supports argument patching
@@ -6,19 +10,19 @@ It creates correlation tokens, enforces TTL expiry, supports argument patching
 caller-supplied handler.
 
 ```ts
-import { ApprovalManager } from "ai-tool-guard/approval";
-import type { ApprovalFlowResult } from "ai-tool-guard/approval";
+import { ApprovalManager } from "@dortort/ai-tool-guard/approval";
+import type { ApprovalFlowResult } from "@dortort/ai-tool-guard/approval";
 ```
 
 The related types `ApprovalToken`, `ApprovalResolution`, and `ApprovalHandler` are
-defined in `ai-tool-guard/types` and re-exported from the root path.
+defined in `@dortort/ai-tool-guard` and re-exported from the root path.
 
 ```ts
 import type {
   ApprovalToken,
   ApprovalResolution,
   ApprovalHandler,
-} from "ai-tool-guard";
+} from "@dortort/ai-tool-guard";
 ```
 
 ---
@@ -94,7 +98,7 @@ The complete result of a single approval flow cycle returned by
 
 ---
 
-## Types (from `ai-tool-guard`)
+## Types (from `@dortort/ai-tool-guard`)
 
 ### `ApprovalToken`
 
