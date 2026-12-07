@@ -53,6 +53,34 @@ export interface ToolExecuteOptions {
   [key: string]: unknown;
 }
 
+type UnwrapToolResult<TReturn> =
+  TReturn extends AsyncIterable<infer TOutput> ? TOutput : Awaited<TReturn>;
+
+type GuardedExecute<TExecute> = TExecute extends (
+  ...args: infer TParams
+) => infer TReturn
+  ? (...args: TParams) => Promise<UnwrapToolResult<TReturn>>
+  : TExecute;
+
+export type GuardedTool<TTool extends AiSdkTool<any, any, any>> =
+  TTool extends { execute: (...args: any[]) => any }
+    ? Omit<TTool, "execute"> & { execute: GuardedExecute<TTool["execute"]> }
+    : TTool extends { execute?: (...args: any[]) => any }
+      ? [NonNullable<TTool["execute"]>] extends [never]
+        ? TTool
+        : Omit<TTool, "execute"> & {
+            execute?: GuardedExecute<NonNullable<TTool["execute"]>>;
+          }
+      : TTool;
+
+function isAsyncIterable(value: unknown): value is AsyncIterable<unknown> {
+  return (
+    value != null &&
+    typeof value === "object" &&
+    typeof (value as AsyncIterable<unknown>)[Symbol.asyncIterator] === "function"
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Guard factory
 // ---------------------------------------------------------------------------
@@ -102,12 +130,12 @@ export class ToolGuard {
     name: string,
     tool: TTool,
     config?: ToolGuardConfig,
-  ): TTool {
+  ): GuardedTool<TTool> {
     const guard = this;
     const originalExecute = tool.execute;
 
     if (!originalExecute) {
-      return tool;
+      return tool as GuardedTool<TTool>;
     }
 
     return {
@@ -121,7 +149,7 @@ export class ToolGuard {
           config,
         );
       },
-    } as TTool;
+    } as GuardedTool<TTool>;
   }
 
   /**
@@ -133,7 +161,7 @@ export class ToolGuard {
    */
   guardTools<T extends Record<string, ToolWithConfig<any>>>(
     toolMap: T,
-  ): { [K in keyof T]: T[K]["tool"] } {
+  ): { [K in keyof T]: GuardedTool<T[K]["tool"]> } {
     const result: Record<string, AiSdkTool<any, any, any>> = {};
 
     for (const [name, entry] of Object.entries(toolMap)) {
@@ -141,7 +169,7 @@ export class ToolGuard {
       result[name] = this.guardTool(name, tool, config);
     }
 
-    return result as { [K in keyof T]: T[K]["tool"] };
+    return result as { [K in keyof T]: GuardedTool<T[K]["tool"]> };
   }
 
   // -------------------------------------------------------------------------
@@ -325,11 +353,27 @@ export class ToolGuard {
     );
 
     let result: TResult;
+    let outputAlreadyFiltered = false;
     try {
       if (decision.dryRun) {
         result = { dryRun: true, toolName, args: finalArgs } as unknown as TResult;
       } else {
-        result = (await execute(finalArgs, execOptions)) as TResult;
+        const rawResult = await execute(finalArgs, execOptions);
+        if (isAsyncIterable(rawResult)) {
+          let lastOutput: unknown;
+          for await (const chunk of rawResult) {
+            lastOutput = await this.applyOutputFilters(
+              toolName,
+              chunk,
+              ctx,
+              config,
+            );
+          }
+          outputAlreadyFiltered = true;
+          result = lastOutput as TResult;
+        } else {
+          result = rawResult as TResult;
+        }
       }
     } catch (err) {
       execSpan.setStatus({
@@ -346,35 +390,53 @@ export class ToolGuard {
     }
 
     // 9. Output filtering.
-    if (config?.outputFilters && config.outputFilters.length > 0) {
-      const filterResult = await runOutputFilters(
-        config.outputFilters,
+    if (!outputAlreadyFiltered) {
+      result = (await this.applyOutputFilters(
+        toolName,
         result,
         ctx,
-      );
-
-      if (filterResult.blocked) {
-        const span = this.tracer.startSpan("ai_tool_guard.output_filter");
-        span.setAttribute(ATTR.OUTPUT_BLOCKED, true);
-        span.end();
-
-        throw new ToolGuardError(
-          `Output from "${toolName}" blocked by filter "${filterResult.blockedBy}".`,
-          "output-blocked",
-          toolName,
-        );
-      }
-
-      if (filterResult.redactedFields.length > 0) {
-        const span = this.tracer.startSpan("ai_tool_guard.output_filter");
-        span.setAttribute(ATTR.OUTPUT_REDACTED, true);
-        span.end();
-      }
-
-      result = filterResult.output as TResult;
+        config,
+      )) as TResult;
     }
 
     return result;
+  }
+
+  private async applyOutputFilters(
+    toolName: string,
+    result: unknown,
+    ctx: PolicyContext,
+    config?: ToolGuardConfig,
+  ): Promise<unknown> {
+    if (!config?.outputFilters || config.outputFilters.length === 0) {
+      return result;
+    }
+
+    const filterResult = await runOutputFilters(
+      config.outputFilters,
+      result,
+      ctx,
+    );
+
+    if (filterResult.blocked) {
+      const span = this.tracer.startSpan("ai_tool_guard.output_filter");
+      span.setAttribute(ATTR.OUTPUT_BLOCKED, true);
+      span.end();
+
+      throw new ToolGuardError(
+        `Output from "${toolName}" blocked by filter "${filterResult.blockedBy}".`,
+        "output-blocked",
+        toolName,
+      );
+    }
+
+    if (filterResult.redactedFields.length > 0) {
+      const span = this.tracer.startSpan("ai_tool_guard.output_filter");
+      span.setAttribute(ATTR.OUTPUT_REDACTED, true);
+      span.end();
+    }
+
+    return filterResult.output;
   }
 }
 

@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { createToolGuard, ToolGuardError } from "./guard.js";
 import type { AiSdkTool } from "./guard.js";
 import { deny, allow, requireApproval } from "./policy/builders.js";
-import { secretsFilter } from "./guards/output-filter.js";
+import { customFilter, secretsFilter } from "./guards/output-filter.js";
 import { allowlist } from "./guards/arg-guards.js";
 
 /** Helper to create a mock AI SDK tool. */
@@ -247,5 +247,90 @@ describe("guardTools", () => {
         { toolCallId: "tc-2", messages: [], context: {} },
       ),
     ).toBe("Sunny in Tokyo");
+  });
+
+  it("exposes Promise return type when guarding synchronous execute", async () => {
+    const guard = createToolGuard();
+    const syncTool = {
+      description: "sync tool",
+      inputSchema: {},
+      execute: (args: { value: string }) => args.value,
+    };
+
+    const guarded = guard.guardTool("sync", syncTool);
+    const pending: Promise<string> = guarded.execute({ value: "ok" });
+    // @ts-expect-error guarded.execute always returns a Promise
+    const _notSync: string = pending;
+    void _notSync;
+    expect(await pending).toBe("ok");
+  });
+
+  it("consumes async-iterable tool outputs, applies output filters, and holds concurrency until done", async () => {
+    const guard = createToolGuard({
+      defaultRateLimit: { maxCalls: 10, windowMs: 10_000, strategy: "reject" },
+      defaultMaxConcurrency: 1,
+    });
+
+    let markStarted!: () => void;
+    const generatorStarted = new Promise<void>((resolve) => {
+      markStarted = resolve;
+    });
+    let releaseGenerator!: () => void;
+    const generatorGate = new Promise<void>((resolve) => {
+      releaseGenerator = resolve;
+    });
+    const yielded: string[] = [];
+
+    const streamTool = guard.guardTool(
+      "streamTool",
+      {
+        description: "streaming tool",
+        inputSchema: {},
+        async *execute() {
+          yielded.push("first");
+          yield "progress: 50%";
+          markStarted();
+          await generatorGate;
+          yielded.push("second");
+          yield "secret: AKIAIOSFODNN7EXAMPLE";
+        },
+      },
+      { outputFilters: [secretsFilter()] },
+    );
+
+    const firstCall = streamTool.execute();
+    await generatorStarted;
+
+    await expect(streamTool.execute()).rejects.toThrow(/concurrency/i);
+
+    releaseGenerator();
+    const output = await firstCall;
+    expect(yielded).toEqual(["first", "second"]);
+    expect(String(output)).not.toContain("AKIAIOSFODNN7EXAMPLE");
+
+    const blockingTool = guard.guardTool(
+      "blockingStream",
+      {
+        description: "blocking stream",
+        inputSchema: {},
+        async *execute() {
+          yield "forbidden-chunk";
+          yield "never-reached";
+        },
+      },
+      {
+        outputFilters: [
+          customFilter("block-forbidden", async (value) =>
+            value === "forbidden-chunk"
+              ? { verdict: "block", output: value }
+              : { verdict: "pass", output: value },
+          ),
+        ],
+      },
+    );
+
+    await expect(blockingTool.execute()).rejects.toMatchObject({
+      code: "output-blocked",
+    });
   });
 });
